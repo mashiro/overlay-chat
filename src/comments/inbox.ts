@@ -6,14 +6,14 @@ export function inbox(onPending?: () => void, seen = new Set<string>()) {
   let head = 0
   let size = 0
   return {
-    add(id: string | undefined, text: Message) {
-      if (!text.length || (id && seen.has(id))) return
+    add(id: string | undefined, message: Message) {
+      if (!message.parts.length || (id && seen.has(id))) return
       if (id) {
         seen.add(id)
         if (seen.size > 4000) seen.delete(seen.values().next().value!)
       }
       // When full, the next write replaces the oldest unread message.
-      pending[(head + size) % maxPending] = text
+      pending[(head + size) % maxPending] = message
       if (size === maxPending) head = (head + 1) % maxPending
       else {
         size++

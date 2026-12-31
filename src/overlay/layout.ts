@@ -94,10 +94,13 @@ export const maxLevel = 10
 export function rowMetrics(height: number, font: number, flow: Flow, scrollDensity: number) {
   const padding = flow === 'popup' ? 4 : 9 - (8 * scrollDensity) / maxLevel
   const gap = padding + 2
-  const step = Math.ceil(font * 1.45) + 2 * padding + gap
+  const lineHeight = font * 1.45
+  const step = Math.ceil(lineHeight) + 2 * padding + gap
   // The last row needs only the bottom inset, not another gap.
   const capacity = Math.max(1, Math.floor((height - 4 + gap) / step))
-  return { padding, step, capacity }
+  const textHeight = height - (flow === 'scroll' ? 4 : 0) - 2 * padding
+  const lines = lineHeight > 0 ? Math.max(1, Math.floor(textHeight / lineHeight)) : 1
+  return { padding, gap, step, capacity, lines }
 }
 
 // Probe continuous heights. Every free region starts at the

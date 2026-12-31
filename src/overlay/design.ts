@@ -1,9 +1,8 @@
 export interface Design {
   ink: string
   paper: string
-  // null follows the original mode-specific appearance.
-  density: number | null
-  radius: number | null
+  density: number
+  radius: number
   bold: boolean
   shadow: boolean
 }
@@ -11,8 +10,8 @@ export interface Design {
 export const standard: Design = {
   ink: '#ffffff',
   paper: '#091826',
-  density: null,
-  radius: null,
+  density: 72,
+  radius: 8,
   bold: true,
   shadow: true,
 }
@@ -73,12 +72,4 @@ export function decodeDesign(raw: unknown): Design {
     if (typeof values[key] === 'boolean') design[key] = values[key]
   }
   return design
-}
-
-export function resolveDesign(design: Design, popup: boolean) {
-  return {
-    ...design,
-    density: design.density ?? (popup ? 72 : 60),
-    radius: design.radius ?? (popup ? 30 : 9),
-  }
 }

@@ -1,9 +1,9 @@
 import { i18n } from '#i18n'
-import { presets, resolveDesign, type Design } from './design'
+import { presets, type Design } from './design'
 import type { Preferences } from './preferences'
 import { setRange, type View } from './view'
 
-function paint(el: HTMLElement, design: ReturnType<typeof resolveDesign>) {
+function paint(el: HTMLElement, design: Design) {
   const opacity = Math.round(design.density * 2.55)
     .toString(16)
     .padStart(2, '0')
@@ -18,10 +18,6 @@ function paint(el: HTMLElement, design: ReturnType<typeof resolveDesign>) {
 }
 
 export function bindDesign({ $ }: View, { settings, save }: Preferences, draw: () => void) {
-  const toggle = $('#design-toggle'),
-    basicToggle = $('#basic-toggle'),
-    editor = $('#design'),
-    basic = $('#basic')
   const input = (key: keyof Design) => $<HTMLInputElement>('#' + key)
   const feed = $('#feed'),
     sample = $('#sample')
@@ -40,10 +36,30 @@ export function bindDesign({ $ }: View, { settings, save }: Preferences, draw: (
     $('#presets').append(button)
     return { button, design }
   })
+  const box = $('#box')
+  const highlights = settings.highlights.map((option) => {
+    const label = document.createElement('label')
+    const field = document.createElement('input')
+    field.type = 'checkbox'
+    field.id = option.key
+    label.append(i18n.t(option.key), field)
+    $('#highlights').append(label)
+    field.onchange = () => {
+      option.enabled = field.checked
+      render()
+      save(option.key)
+    }
+    return { option, field }
+  })
   function render() {
-    const design = resolveDesign(settings.design, settings.flow === 'popup')
+    for (const { option, field } of highlights) {
+      field.checked = option.enabled
+      box.classList.toggle(option.key, option.enabled)
+    }
+    const design = settings.design
     paint(feed, design)
     paint(sample, design)
+    paint($('#swatch'), design)
     sample.style.opacity = String(settings.alpha / 100)
     for (const { button, design: preset } of presetButtons) {
       const active = (Object.keys(preset) as (keyof Design)[]).every(
@@ -57,15 +73,6 @@ export function bindDesign({ $ }: View, { settings, save }: Preferences, draw: (
     $('#density-value').textContent = design.density + '%'
     $('#radius-value').textContent = design.radius + 'px'
   }
-  function selectDesign(selected: boolean) {
-    editor.hidden = !selected
-    basic.hidden = selected
-    toggle.setAttribute('aria-pressed', String(selected))
-    basicToggle.setAttribute('aria-pressed', String(!selected))
-    $('#settings').scrollTop = 0
-  }
-  toggle.onclick = () => selectDesign(true)
-  basicToggle.onclick = () => selectDesign(false)
   for (const key of ['ink', 'paper', 'density', 'radius', 'bold', 'shadow'] as const) {
     const field = input(key)
     field.oninput = () => {

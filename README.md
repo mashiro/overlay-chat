@@ -23,9 +23,9 @@ Move the pointer over the video to reveal the controls in the upper right.
 
 - Click the **speech bubble** to stop the overlay. This clears messages from the overlay and its queue while leaving the site’s chat open. Click it again to resume. The overlay turns back on when you switch videos, change streams, or reload the page.
 - Click the four-way arrow to move or resize the overlay. Drag the frame to move it and use the green handles to resize it. Click **Done** to finish.
-- Click **Reset** to restore the defaults and keep the current position.
-
-Open **Chat settings** to choose **Pop-up** or **Scroll** and adjust the font, colors, and opacity.
+- Open **Chat settings** to choose **Pop-up** or **Scroll**, adjust font size and overall opacity, and toggle **Wrap long messages** (on by default). **Scroll** also lets you adjust row density.
+- Choose **Design** to preview presets, customize text and background styles, and manage highlights for the current site.
+- Click **Reset appearance** to restore the default appearance and highlights for the current site. This keeps the display mode, frame position, and size.
 
 Drag near a target to preview the frame. Release to apply its default size and mode, even if you resized it last time. The top and bottom targets give you a wide pop-up area. The sides give you a tall scrolling column, and corners give you a smaller scrolling window.
 

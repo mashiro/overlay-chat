@@ -1,9 +1,10 @@
-import { readMessage, type MessageOptions } from './message'
+import { readMessage, type Message, type MessageOptions } from './message'
 import type { Inbox } from './inbox'
 interface Source extends MessageOptions {
   row: string
   body: (row: Element) => Element | Element[] | null
   documentOrder?: boolean
+  markers?(row: Element): Pick<Message, 'member' | 'paidColor'>
   id(row: Element): string | undefined
 }
 export const mutations = { childList: true, subtree: true, characterData: true }
@@ -44,7 +45,7 @@ export function createCollector(source: Source, queue: Inbox) {
       }
       waiting.delete(row)
       processed.add(row)
-      queue.add(source.id(row), value)
+      queue.add(source.id(row), { parts: value, ...source.markers?.(row) })
     }
   }
   return collect

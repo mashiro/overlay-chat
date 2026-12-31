@@ -4,7 +4,11 @@ export interface Emoji {
   animationSource?: (image: HTMLImageElement) => string | undefined
 }
 
-export type Message = readonly (string | Emoji)[]
+export interface Message {
+  parts: readonly (string | Emoji)[]
+  paidColor?: string
+  member?: boolean
+}
 
 export interface MessageOptions {
   emojiSelector?: string
@@ -16,7 +20,7 @@ export interface MessageOptions {
 export function readMessage(
   body: Element | Element[],
   { emojiSelector, animationSource, ignore }: MessageOptions,
-): Message {
+): Message['parts'] {
   const parts: (string | Emoji)[] = []
   let remaining = 500
   let text = ''

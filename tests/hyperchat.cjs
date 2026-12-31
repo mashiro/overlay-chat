@@ -79,6 +79,22 @@ async function run() {
                 ],
               },
             }
+            if (i === 0)
+              item.authorBadges = [
+                {
+                  liveChatAuthorBadgeRenderer: {
+                    customThumbnail: {
+                      thumbnails: [
+                        {
+                          url: 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==',
+                        },
+                      ],
+                    },
+                    tooltip: 'Member',
+                    accessibility: { accessibilityData: { label: 'Member' } },
+                  },
+                },
+              ]
             if (i === 1 || i === 7)
               Object.assign(item, {
                 purchaseAmountText: { simpleText: '$5' },
@@ -104,7 +120,7 @@ async function run() {
               Object.assign(item, {
                 sticker: image,
                 purchaseAmountText: { simpleText: '$3' },
-                moneyChipBackgroundColor: 123,
+                moneyChipBackgroundColor: 0xffffca28,
                 moneyChipTextColor: 123,
                 authorNameTextColor: 123,
               })
@@ -156,6 +172,24 @@ async function run() {
       ])
       assert.equal(await rows.locator('canvas[aria-label=wave]').count(), 4)
       assert.equal(await rows.locator('canvas[aria-label=Happy]').count(), 1)
+      assert.deepEqual(
+        await rows.evaluateAll((items) =>
+          items.map((el) => getComputedStyle(el).boxShadow.includes('rgb(52, 211, 153)')),
+        ),
+        [true, false, true, false, true, true, false, false],
+      )
+      for (const [index, color] of [
+        [1, 'rgb(188, 97, 78)'],
+        [3, 'rgb(255, 202, 40)'],
+      ]) {
+        assert.deepEqual(
+          await rows.nth(index).evaluate((el) => {
+            const style = getComputedStyle(el)
+            return [style.boxShadow, style.backgroundColor]
+          }),
+          ['none', color],
+        )
+      }
     } else assert.deepEqual(await rows.allTextContents(), kinds)
     const native = (text) =>
       outer.locator('yt-live-chat-app').evaluate((app, text) => {

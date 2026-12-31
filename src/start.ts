@@ -13,7 +13,7 @@ function elementAdded(records: MutationRecord[], selector: string) {
 }
 
 export async function start(ctx: ContentScriptContext, site: Site) {
-  const initPreferences = await loadSettings()
+  const initPreferences = await loadSettings(site.highlights)
   let preferences: ReturnType<typeof initPreferences> | undefined
   if (ctx.isInvalid) return
   let active: ReturnType<typeof mount> | undefined

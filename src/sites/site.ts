@@ -11,7 +11,10 @@ export function createHistory() {
 }
 export type CommentHistory = ReturnType<typeof createHistory>
 
+export type HighlightKey = 'superChatColor' | 'memberBorder' | 'bitsColor' | 'subscriberBorder'
+
 export interface Site {
+  highlights: readonly HighlightKey[]
   player: string
   observeText?: boolean
   key(): string | undefined

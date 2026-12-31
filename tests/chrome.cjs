@@ -286,14 +286,17 @@ async function run() {
       const color = await page
         .locator('quiet-overlay ' + selector)
         .evaluate((el) => getComputedStyle(el).backgroundColor)
-      assert.match(color, /^rgba\(.*, 0\.[1-7]\d*\)$/)
+      assert.match(color, /^rgba\(.*, 0\.\d+\)$/)
     }
     const density = page.locator('quiet-overlay #densityLevel')
     assert.ok(await density.isHidden())
     const design = page.locator('quiet-overlay #design-toggle')
     const basic = page.locator('quiet-overlay #basic-toggle')
-    assert.equal(await basic.getAttribute('aria-pressed'), 'true')
-    assert.equal(await basic.textContent(), labels.basic)
+    assert.ok(await page.locator('quiet-overlay #basic #modes').isVisible())
+    assert.ok(await page.locator('quiet-overlay #basic #wrap').isVisible())
+    assert.ok(await page.locator('quiet-overlay #highlights').isHidden())
+    assert.ok(await basic.isHidden())
+    assert.equal(await basic.getAttribute('aria-label'), labels.back)
     const checkSliders = async () => {
       const sliders = page.locator('quiet-overlay input[type=range]:visible')
       assert.ok((await sliders.count()) > 0)
@@ -315,8 +318,11 @@ async function run() {
     }
     assert.equal(await page.locator('quiet-overlay #alpha + output').textContent(), '80%')
     await design.click()
-    assert.equal(await basic.getAttribute('aria-pressed'), 'false')
-    assert.equal(await design.getAttribute('aria-pressed'), 'true')
+    assert.ok(await basic.isVisible())
+    assert.ok(await page.locator('quiet-overlay #design #highlights').isVisible())
+    assert.ok(await page.locator('quiet-overlay #wrap').isHidden())
+    assert.ok(await design.isHidden())
+    assert.ok(await page.locator('quiet-overlay #modes').isHidden())
     await checkSliders()
     const presets = page.locator('quiet-overlay #presets button')
     assert.equal(await presets.count(), 6)
@@ -377,7 +383,7 @@ async function run() {
     const panel = page.locator('quiet-overlay #basic')
     assert.ok(
       await panel.evaluate(
-        (el) => el.scrollWidth === el.clientWidth && el.scrollHeight === el.clientHeight,
+        (el) => el.scrollWidth === el.clientWidth && el.scrollHeight > el.clientHeight,
       ),
     )
     await design.click()
@@ -386,7 +392,7 @@ async function run() {
         .locator('quiet-overlay #design')
         .evaluate((el) => el.scrollWidth === el.clientWidth),
     )
-    await page.locator('quiet-overlay #shadow').scrollIntoViewIfNeeded()
+    await page.locator('quiet-overlay #radius').scrollIntoViewIfNeeded()
     await basic.click()
     await player.evaluate((el) => {
       el.style.height = '540px'
@@ -397,6 +403,7 @@ async function run() {
     await scroll.click()
     await checkSliders()
     assert.ok(await density.isVisible())
+    assert.ok(await panel.evaluate((el) => el.scrollHeight === el.clientHeight))
     const settingsDone = await finish.boundingBox()
     await finish.click()
     await layout.click()
@@ -787,14 +794,14 @@ async function run() {
       messages.evaluateAll(([a, b]) => [
         getComputedStyle(a).fontSize,
         getComputedStyle(a).paddingTop,
-        b.getBoundingClientRect().top - a.getBoundingClientRect().top,
+        b.getBoundingClientRect().top - a.getBoundingClientRect().bottom,
       ])
-    assert.deepEqual(await rowStyle(), ['13.5px', '9px', 49])
+    assert.deepEqual(await rowStyle(), ['13.5px', '9px', 11])
     await density.press('End')
     await burst('twitch', 100, 20)
-    assert.deepEqual(await rowStyle(), ['13.5px', '1px', 25])
+    assert.deepEqual(await rowStyle(), ['13.5px', '1px', 3])
     await density.fill('5')
-    assert.deepEqual(await rowStyle(), ['13.5px', '5px', 37])
+    assert.deepEqual(await rowStyle(), ['13.5px', '5px', 7])
     assert.equal(await messages.count(), 14)
     assert.ok(
       await messages.evaluateAll((items) =>
@@ -810,7 +817,7 @@ async function run() {
         document.querySelector('quiet-overlay').shadowRoot.querySelector('#feed').clientHeight >
         1000,
     )
-    assert.deepEqual(await rowStyle(), ['27px', '5px', 57])
+    assert.deepEqual(await rowStyle(), ['27px', '5px', 7])
     assert.equal(
       await page.locator('quiet-overlay #sample').evaluate((el) => getComputedStyle(el).fontSize),
       '27px',
@@ -826,7 +833,10 @@ async function run() {
     )
     await messages.filter({ hasText: 'Newest' }).waitFor()
     assert.equal(await messages.count(), 18)
-    assert.equal(await messages.first().innerText(), 'B82')
+    assert.deepEqual(await messages.allTextContents(), [
+      ...Array.from({ length: 17 }, (_, i) => 'B' + (83 + i)),
+      'Newest',
+    ])
     await density.press('End')
     await page.reload()
     await page.waitForSelector('#box')

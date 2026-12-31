@@ -8,6 +8,14 @@ export function createHyperChat(queue: Inbox) {
       // HyperChat can insert a batch from bottom to top.
       documentOrder: true,
       row: '.hyperchat-root .content .hover-highlight',
+      markers(row) {
+        const card = row.querySelector<HTMLElement>(':scope > .flex-col')
+        const paid = card && card.querySelector('.rounded-t .float-right')
+        return {
+          paidColor: paid ? card.style.backgroundColor || '#2196f3' : undefined,
+          member: !!row.querySelector('.text-member-light, .flex-col .clear-both'),
+        }
+      },
       body(row) {
         // Prefer the author's message to the membership or payment header.
         return (
