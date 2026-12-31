@@ -26,7 +26,7 @@ Detailed description
 Follow live chat without looking away from the video. Overlay Chat places messages along the edges of YouTube and Twitch videos in desktop Chrome.
 
 • Watch YouTube live chat, including chat displayed by HyperChat, or follow Twitch chat with emotes.
-• Drag the overlay to one of eight positions. Stack messages at a side or corner, or let them pop up at the top or bottom center.
+• Drag the overlay anywhere or snap it to one of eight positions. Choose scrolling messages or pop-ups at any position.
 • Adjust the frame size, spacing, text, colors, and opacity. Preview changes on the video.
 • Click the speech bubble to turn the overlay off for the current video. Click again to resume.
 
@@ -51,7 +51,7 @@ Detailed description
 動画を見ながら、画面の端でライブチャットを読めます。パソコン版 Chrome の YouTube と Twitch に対応しています。
 
 ・YouTube のライブチャット、HyperChat、Twitch のチャットに対応。絵文字やエモートも表示します。
-・表示枠をドラッグして、8か所から位置を選べます。左右と四隅ではチャットが下から上に流れ、上下中央ではポップアップで表示されます。
+・表示枠は好きな場所に移動できます。どの位置でもスクロールとポップアップを選べます。
 ・枠の大きさ、表示密度、文字、配色、不透明度を動画を見ながら調整できます。
 ・吹き出しをクリックすると、その動画でのチャット取得と表示を停止します。もう一度クリックすると再開します。
 
@@ -117,7 +117,7 @@ No extension account, API key or test credentials are required.
 
 1. Open a public live stream with active chat on www.youtube.com or www.twitch.tv. Keep chat open in the same tab. Reload the tab if it was open during installation.
 2. Wait for new messages. The overlay starts empty and does not copy existing chat history.
-3. Move the pointer over the video and open Chat settings. Drag the frame to a corner for scrolling messages or to the top or bottom center for popups. Resize it with a green handle, change the font and click Done.
+3. Move the pointer over the video and open Chat settings. Select Scroll or Pop-up and drag the frame to the desired position. Resize it with a green handle, change the font and click Done.
 4. Click the speech bubble. The overlay clears while the site's chat stays open. Click again and wait for a new message.
 5. Reload the page to verify that display settings persist. To test replay, open a recording with chat replay available and keep the chat panel open.
 ```

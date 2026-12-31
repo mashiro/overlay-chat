@@ -1,5 +1,4 @@
 import { i18n } from '#i18n'
-import { isPopup, names, type Position } from './layout'
 import type { View } from './view'
 
 export function bindToolbar(player: Element, { $ }: View, changeEnabled: () => void) {
@@ -31,6 +30,7 @@ export function bindToolbar(player: Element, { $ }: View, changeEnabled: () => v
   const toggleSettings = () => {
     const editing = Boolean(fold.hidden)
     enable.hidden = editing
+    $('#modes').hidden = !editing
     fold.hidden = !editing
     showPanel(editing)
     box.classList.toggle('edit', editing)
@@ -52,14 +52,9 @@ export function bindToolbar(player: Element, { $ }: View, changeEnabled: () => v
     updateTitle(title: string | undefined) {
       toggle.title = i18n.t('hint', [title ?? i18n.t('disabled')])
     },
-    render(enabled: boolean, pos: Position) {
+    render(enabled: boolean) {
       enable.setAttribute('aria-pressed', String(enabled))
       enable.title = enabled ? i18n.t('disable') : i18n.t('enable')
-      const pin = $('#pin')
-      pin.setAttribute('x', String(3 + 3 * (pos % 3)))
-      pin.setAttribute('y', String(3.5 + 3 * Math.floor(pos / 3)))
-      $('#status').textContent =
-        i18n.t(names[pos]) + ' · ' + (isPopup(pos) ? i18n.t('popup') : i18n.t('scroll'))
     },
     dispose() {
       document.removeEventListener('keydown', closeOnEscape, true)

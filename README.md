@@ -25,12 +25,12 @@ Move the pointer over the video to reveal the controls in the upper right.
 - Open **Chat settings** to move or resize the overlay. Drag the frame to move it and use the green handles to resize it. Adjust the font, colors, and opacity, then click **Done**.
 - Click **Reset** to restore the defaults and keep the current position.
 
-The frame position determines how messages appear.
+Choose **Pop-up** or **Scroll** in the toolbar. The arrow opens or closes the settings panel. Snapping to the top or bottom center selects **Pop-up**. Snapping to a side or corner selects **Scroll**. Moving freely or resizing keeps the selected mode. Hold **Alt** (**Option** on Mac) to prevent snapping.
 
-| Position                   | Behavior                                                                          | Setting         |
-| -------------------------- | --------------------------------------------------------------------------------- | --------------- |
-| Top or bottom center       | Messages pop up and disappear after about 10 seconds or sooner if space runs out. | **Max visible** |
-| Left, right, or any corner | New messages enter from below and push older messages up.                         | **Spacing**     |
+| Mode   | Behavior                                                                          | Setting         |
+| ------ | --------------------------------------------------------------------------------- | --------------- |
+| Pop-up | Messages pop up and disappear after about 10 seconds or sooner if space runs out. | **Max visible** |
+| Scroll | New messages enter from below and push older messages up.                         | **Spacing**     |
 
 ### Limitations
 
