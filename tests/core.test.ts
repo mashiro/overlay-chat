@@ -184,3 +184,21 @@ test('the minimum frame fits at every anchor on short players', () => {
 test('only top and bottom center use popups', () => {
   assert.deepEqual(anchors.map(({ id }) => id).filter(isPopup), [1, 7])
 })
+
+test('a stalled overlay keeps the newest 100 messages and resumes in order', () => {
+  let wakes = 0
+  const q = inbox(() => wakes++)
+  const messages = Array.from({ length: 4100 }, (_, i) => [String(i)])
+  for (const message of messages) q.add(message[0], message)
+  q.add('3999', ['duplicate of an evicted message'])
+  assert.equal(wakes, 1)
+  assert.deepEqual(q.take(3), messages.slice(4000, 4003))
+  assert.equal(wakes, 2)
+  for (const text of ['a', 'b', 'c', 'd']) q.add(undefined, [text])
+  assert.deepEqual(q.take(200), [...messages.slice(4004), ['a'], ['b'], ['c'], ['d']])
+  assert.deepEqual(q.take(1), [])
+  assert.equal(wakes, 2)
+  q.add(undefined, ['new'])
+  assert.equal(wakes, 3)
+  assert.deepEqual(q.take(1), [['new']])
+})

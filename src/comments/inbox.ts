@@ -1,8 +1,10 @@
+import { maxPending } from './limits'
 import type { Message } from './message'
 
 export function inbox(onPending?: () => void, seen = new Set<string>()) {
-  const pending: Message[] = []
+  const pending: (Message | undefined)[] = []
   let head = 0
+  let size = 0
   return {
     add(id: string | undefined, text: Message) {
       if (!text.length || (id && seen.has(id))) return
@@ -10,19 +12,23 @@ export function inbox(onPending?: () => void, seen = new Set<string>()) {
         seen.add(id)
         if (seen.size > 4000) seen.delete(seen.values().next().value!)
       }
-      pending.push(text)
-      if (pending.length === 1) onPending?.()
+      // When full, the next write replaces the oldest unread message.
+      pending[(head + size) % maxPending] = text
+      if (size === maxPending) head = (head + 1) % maxPending
+      else {
+        size++
+        if (size === 1) onPending?.()
+      }
     },
     take(limit: number) {
-      if (!pending.length) return []
-      const batch = pending.slice(head, head + limit)
-      head += batch.length
-      // Avoid shifting the whole backlog on every animation frame.
-      if (head * 2 >= pending.length) {
-        pending.splice(0, head)
-        head = 0
+      const batch: Message[] = []
+      while (size && batch.length < limit) {
+        batch.push(pending[head]!)
+        pending[head] = undefined
+        head = (head + 1) % maxPending
+        size--
       }
-      if (pending.length) onPending?.()
+      if (size) onPending?.()
       return batch
     },
   }
