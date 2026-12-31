@@ -1,0 +1,35 @@
+{
+  "name": "overlay-chat",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Overlay Chat displays live chat over the video on YouTube and Twitch.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "wxt",
+    "build": "wxt build && node tests/bundle.cjs && node scripts/sync-extension.mjs",
+    "zip": "wxt zip",
+    "compile": "tsc --noEmit",
+    "postinstall": "wxt prepare",
+    "check": "pnpm run compile && vp check",
+    "test": "vp test run",
+    "test:chrome": "pnpm run build && node tests/chrome.cjs && node tests/hyperchat.cjs"
+  },
+  "dependencies": {
+    "@solidjs/web": "2.0.6",
+    "@wxt-dev/i18n": "0.2.9",
+    "solid-js": "2.0.6"
+  },
+  "devDependencies": {
+    "@solidjs/vite-plugin": "3.0.1",
+    "@types/node": "^26.6.12",
+    "playwright-core": "1.66.1",
+    "typescript": "~7.1.2",
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.5000",
+    "vite-plus": "1.12.0",
+    "vitest": "5.1.2",
+    "web-ext": "^10.5.0",
+    "wxt": "0.21.5"
+  },
+  "packageManager": "pnpm@12.31.0"
+}

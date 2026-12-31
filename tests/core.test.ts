@@ -1,0 +1,186 @@
+import { test, vi } from 'vite-plus/test'
+import assert from 'node:assert/strict'
+import {
+  anchors,
+  nearest,
+  geometry,
+  resize,
+  place,
+  isPopup,
+  rowMetrics,
+} from '../src/overlay/layout'
+import { inbox } from '../src/comments/inbox'
+test('only perimeter targets; resizing keeps the anchored edge or center', () => {
+  assert.deepEqual(
+    anchors.map((a) => a.id),
+    [0, 1, 2, 3, 5, 6, 7, 8],
+  )
+  for (const { id, x, y } of anchors) {
+    assert.equal(nearest(x, y), id)
+    const g = geometry(id, 960, 540, [0.5, 0.5])
+    const b = geometry(id, 960, 540, resize(g, 20, 10))
+    assert.equal(g.left + (g.w * g.x) / 2, b.left + (b.w * g.x) / 2)
+    assert.equal(g.top + (g.h * g.y) / 2, b.top + (b.h * g.y) / 2)
+    assert.ok(b.w !== g.w && b.h !== g.h)
+  }
+})
+test('never overlap or exceed the frame', () => {
+  const a = place(100, 40, 90, 36, [])
+  assert.ok(a)
+  assert.ok(a.x <= 10 && a.y <= 4)
+  assert.equal(place(100, 40, 90, 36, [a]), null)
+  assert.equal(place(100, 40, 101, 36, []), null)
+})
+test('Chat reload skips seen IDs, different posts with same text survive', () => {
+  const q = inbox()
+  q.add('a', ['hi'])
+  q.add('a', ['hi'])
+  q.add('b', ['hi'])
+  assert.deepEqual(q.take(2), [['hi'], ['hi']])
+  q.add('a', ['hi'])
+  assert.deepEqual(q.take(2), [])
+  for (const id of ['c', 'd', 'e']) q.add(id, [id])
+  assert.deepEqual(q.take(2), [['c'], ['d']])
+  assert.deepEqual(q.take(2), [['e']])
+})
+
+test('messages without IDs remain independent', () => {
+  const q = inbox()
+  q.add(undefined, ['same'])
+  q.add(undefined, ['same'])
+  assert.deepEqual(q.take(2), [['same'], ['same']])
+})
+
+test('bottom anchors keep a 12px inset from the actual player edge', () => {
+  for (const id of [6, 7, 8] as const) {
+    for (const height of [225, 540, 572, 1080]) {
+      const initial = geometry(id, 1017, height)
+      const resized = geometry(id, 1017, height, resize(initial, -20, -45))
+      for (const frame of [initial, resized]) {
+        assert.ok(
+          Math.abs(height - frame.top - frame.h - 12) < 0.001,
+          'bottom inset: ' + (height - frame.top - frame.h),
+        )
+      }
+    }
+  }
+})
+
+test('live bursts schedule each batch, preserve every row in order and rearm', () => {
+  let wakes = 0
+  const q = inbox(() => wakes++)
+  for (const id of ['a', 'b', 'c']) q.add(id, [id])
+  assert.equal(wakes, 1)
+  assert.deepEqual(q.take(2), [['a'], ['b']])
+  assert.equal(wakes, 2)
+  assert.deepEqual(q.take(1), [['c']])
+  q.add('a', ['duplicate'])
+  assert.equal(wakes, 2)
+  q.add('d', ['new'])
+  assert.equal(wakes, 3)
+  assert.deepEqual(q.take(2), [['new']])
+})
+
+test('fit ten short popups within the default lower frame without overlaps', () => {
+  let seed = 1234
+  using random = vi.spyOn(Math, 'random')
+  random.mockImplementation(() => {
+    seed = (seed * 16807) % 2147483647
+    return seed / 2147483647
+  })
+  const occupied: NonNullable<ReturnType<typeof place>>[] = []
+  for (let i = 0; i < 10; i++) {
+    const point = place(710, 166, 120, 32, occupied)
+    assert.ok(point)
+    assert.ok(point.x >= 0 && point.y >= 0 && point.x + point.w <= 710 && point.y + point.h <= 166)
+    for (const o of occupied)
+      assert.ok(Math.abs(o.x - point.x) >= 128 || Math.abs(o.y - point.y) >= 37)
+    occupied.push(point)
+  }
+})
+
+test('both side frames expand to within 12px of the player edges', () => {
+  for (const id of [3, 5] as const) {
+    for (const height of [225, 540, 572, 1080]) {
+      const initial = geometry(id, 1017, height)
+      const full = geometry(id, 1017, height, resize(initial, 0, height))
+      assert.ok(Math.abs(full.top - 12) < 0.001)
+      assert.ok(Math.abs(height - full.top - full.h - 12) < 0.001)
+    }
+  }
+})
+
+test('scrolling fills all complete rows regardless of popup settings', () => {
+  assert.equal(rowMetrics(516, 15, 3, 4).capacity, 13)
+  assert.equal(rowMetrics(1056, 15, 3, 4).capacity, 27)
+  assert.equal(rowMetrics(75, 15, 3, 4).capacity, 2)
+  assert.equal(rowMetrics(74, 15, 3, 4).capacity, 1)
+})
+
+test('bottom popup positions vary vertically even within the same row height', () => {
+  const random = vi.spyOn(Math, 'random')
+  try {
+    const levels = new Set<number>()
+    for (let i = 0; i < 32; i++) {
+      random.mockReturnValue((i + 0.5) / 32)
+      levels.add(place(710, 166, 120, 32, [], 7)?.y ?? -1)
+    }
+    assert.ok(levels.size >= 24)
+  } finally {
+    random.mockRestore()
+  }
+})
+
+test('default scroll rows are one spacing level tighter at every edge', () => {
+  for (const id of [0, 2, 3, 5, 6, 8] as const) {
+    assert.deepEqual(rowMetrics(516, 15, id, 5), { padding: 4, step: 36, capacity: 14 })
+  }
+})
+
+test('all scroll positions share density while popups keep their own layout', () => {
+  for (const id of [0, 2, 3, 5, 6, 8] as const) {
+    assert.deepEqual(rowMetrics(516, 15, id, 0), { padding: 9, step: 51, capacity: 10 })
+    assert.deepEqual(rowMetrics(516, 15, id, 4), { padding: 5, step: 39, capacity: 13 })
+    assert.deepEqual(rowMetrics(516, 15, id, 8), { padding: 1, step: 27, capacity: 19 })
+  }
+  for (const id of [1, 7] as const)
+    assert.deepEqual(rowMetrics(516, 15, id, 8), rowMetrics(516, 15, id, 0))
+})
+
+test('edge centers span their respective edges and both handles mirror along the centered axis', () => {
+  for (const id of [1, 3, 5, 7] as const) {
+    const g = geometry(id, 960, 540)
+    const side = id === 3 || id === 5
+    if (side) {
+      assert.equal(g.top, 12)
+      assert.equal(g.h, 516)
+      assert.equal(g.w, 960 * 0.32)
+    } else {
+      assert.equal(g.left, 12)
+      assert.equal(g.w, 936)
+    }
+    const dx = id === 5 ? 40 : -40
+    const a = resize(g, dx, 20)
+    const b = resize(g, g.x === 1 ? -dx : dx, g.y === 1 ? -20 : 20, true)
+    assert.deepEqual(a, b)
+    assert.ok(a[0] < 0.95)
+    assert.equal(geometry(id, 960, 540, [0.5, 0.4]).w, 480)
+    const full = resize(g, 0, 10)
+    const larger = geometry(id, 1440, 810, full)
+    if (side) assert.equal(larger.h, 786)
+    else assert.equal(larger.w, 1416)
+  }
+})
+
+test('the minimum frame fits at every anchor on short players', () => {
+  for (const { id } of anchors) {
+    for (const height of [90, 124, 141]) {
+      const g = geometry(id, 220, height)
+      assert.ok(g.h >= 54 && g.top >= 12 && g.top + g.h <= height - 12)
+    }
+  }
+})
+
+test('only top and bottom center use popups', () => {
+  assert.deepEqual(anchors.map(({ id }) => id).filter(isPopup), [1, 7])
+})
