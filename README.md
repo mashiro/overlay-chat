@@ -72,4 +72,5 @@ The Chrome tests use a temporary profile and simulated pages. Set `CHROME` to th
 
 ## License
 
-[MIT](LICENSE). The bundled [WXT documentation skill](.agents/skills/wxt-docs/LICENSE) has its own MIT license.
+[MIT](LICENSE). The bundled [WXT documentation skill](licenses/wxt-docs.LICENSE) has its own MIT license.
+The bundled [Chrome Extensions and Modern Web Guidance skills](https://github.com/GoogleChrome/modern-web-guidance) are distributed under the [Apache License 2.0](licenses/modern-web-guidance.LICENSE).
