@@ -34,7 +34,7 @@ The frame position determines how messages appear.
 
 ### Limitations
 
-The overlay follows the chat panel even when playback pauses or ends. Reloading or scrolling through chat can bring back older messages. In busy chats or after switching tabs, messages may appear late or only briefly.
+The overlay follows the chat panel even when playback pauses or ends. Reloading or scrolling through chat can bring back older messages. In busy chats or after switching tabs, messages may appear late or only briefly. If more than 100 messages are waiting to appear, the overlay keeps only the newest 100.
 
 Pop-out chat, YouTube Shorts, picture-in-picture, and players embedded on other sites are unsupported.
 
