@@ -794,14 +794,14 @@ async function run() {
       messages.evaluateAll(([a, b]) => [
         getComputedStyle(a).fontSize,
         getComputedStyle(a).paddingTop,
-        b.getBoundingClientRect().top - a.getBoundingClientRect().top,
+        b.getBoundingClientRect().top - a.getBoundingClientRect().bottom,
       ])
-    assert.deepEqual(await rowStyle(), ['13.5px', '9px', 49])
+    assert.deepEqual(await rowStyle(), ['13.5px', '9px', 11])
     await density.press('End')
     await burst('twitch', 100, 20)
-    assert.deepEqual(await rowStyle(), ['13.5px', '1px', 25])
+    assert.deepEqual(await rowStyle(), ['13.5px', '1px', 3])
     await density.fill('5')
-    assert.deepEqual(await rowStyle(), ['13.5px', '5px', 37])
+    assert.deepEqual(await rowStyle(), ['13.5px', '5px', 7])
     assert.equal(await messages.count(), 14)
     assert.ok(
       await messages.evaluateAll((items) =>
@@ -817,7 +817,7 @@ async function run() {
         document.querySelector('quiet-overlay').shadowRoot.querySelector('#feed').clientHeight >
         1000,
     )
-    assert.deepEqual(await rowStyle(), ['27px', '5px', 57])
+    assert.deepEqual(await rowStyle(), ['27px', '5px', 7])
     assert.equal(
       await page.locator('quiet-overlay #sample').evaluate((el) => getComputedStyle(el).fontSize),
       '27px',
