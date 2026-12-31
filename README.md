@@ -25,7 +25,11 @@ Move the pointer over the video to reveal the controls in the upper right.
 - Open **Chat settings** to move or resize the overlay. Drag the frame to move it and use the green handles to resize it. Adjust the font, colors, and opacity, then click **Done**.
 - Click **Reset** to restore the defaults and keep the current position.
 
-Choose **Pop-up** or **Scroll** in the toolbar. The arrow opens or closes the settings panel. Snapping to the top or bottom center selects **Pop-up**. Snapping to a side or corner selects **Scroll**. Moving freely or resizing keeps the selected mode. Hold **Alt** (**Option** on Mac) to prevent snapping.
+Choose **Pop-up** or **Scroll** in the toolbar. The arrow opens or closes the settings panel.
+
+Drag near a target to preview the frame. Release to apply its default size and mode, even if you resized it last time. The top and bottom targets give you a wide pop-up area. The sides give you a tall scrolling column, and corners give you a smaller scrolling window.
+
+Move away from the target or hold **Alt** (**Option** on Mac) to place the frame freely. Moving and resizing keep your selected mode. The extension saves the current frame and mode.
 
 | Mode   | Behavior                                                                          | Setting         |
 | ------ | --------------------------------------------------------------------------------- | --------------- |

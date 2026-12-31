@@ -384,20 +384,60 @@ async function run() {
       el.style.width = '960px'
     })
     const box = page.locator('#box')
-    const drag = async (locator, x, y) => {
+    const beginDrag = async (locator, x, y) => {
       const r = await locator.boundingBox()
       await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2)
       await page.mouse.down()
       await page.mouse.move(x, y, { steps: 8 })
-      await page.mouse.up()
     }
+    const settleBox = () =>
+      box.evaluate(async (el) => {
+        await Promise.all(el.getAnimations().map((a) => a.finished))
+        await new Promise(requestAnimationFrame)
+      })
+    const checkMotion = async () => {
+      const widths = await box.evaluate((el) => {
+        const [a] = el.getAnimations()
+        if (!a) return []
+        a.pause()
+        const samples = [0, 0.5, 1].map((fraction) => {
+          a.currentTime = a.effect.getTiming().duration * fraction
+          return el.getBoundingClientRect().width
+        })
+        a.finish()
+        return samples
+      })
+      assert.equal(widths.length, 3)
+      const [start, middle, end] = widths
+      assert.ok(middle > Math.min(start, end) && middle < Math.max(start, end))
+      await settleBox()
+    }
+    const drag = async (locator, x, y) => {
+      await beginDrag(locator, x, y)
+      await page.mouse.up()
+      await settleBox()
+    }
+    const presetsById = new Map()
     for (const id of [0, 1, 2, 3, 5, 6, 7, 8]) {
-      await drag(
+      await beginDrag(
         box,
         8 + 960 * (0.13 + 0.37 * (id % 3)),
         8 + 540 * (0.14 + 0.34 * Math.floor(id / 3)),
       )
-      assert.equal(await box.getAttribute('data-position'), String(id))
+      await settleBox()
+      const preview = await box.boundingBox()
+      await page.mouse.up()
+      assert.deepEqual(await box.boundingBox(), preview)
+      presetsById.set(id, preview)
+      const playerRect = await player.boundingBox()
+      assert.ok(
+        Math.abs(preview.x - playerRect.x - 12 - ((936 - preview.width) * (id % 3)) / 2) < 1,
+      )
+      assert.ok(
+        Math.abs(
+          preview.y - playerRect.y - 12 - ((516 - preview.height) * Math.floor(id / 3)) / 2,
+        ) < 1,
+      )
       const popupDefault = id === 1 || id === 7
       assert.equal(await (popupDefault ? popup : scroll).getAttribute('aria-pressed'), 'true')
       assert.equal(await density.evaluate((el) => el.closest('label').hidden), popupDefault)
@@ -423,21 +463,16 @@ async function run() {
         }
         await drag(other, grip.x + 13 + (id === 3 ? -32 : 32), grip.y + 13 + (horizontal ? 0 : 20))
         const smaller = await box.boundingBox()
-        assert.ok(Math.abs(smaller.width - full.width + (horizontal ? 64 : 32)) < 1)
-        if (horizontal) assert.equal(smaller.x, full.x + 32)
-        else assert.equal(smaller.height, full.height - 40)
-        const primaryGrip = page.locator(
-          id === 5 ? '#bottom-left' : id === 7 ? '#top-right' : '#bottom-right',
-        )
-        const primary = await primaryGrip.boundingBox()
+        assert.ok(Math.abs(smaller.width - full.width + 32) < 1)
+        assert.ok(Math.abs(smaller.height - full.height + (horizontal ? 0 : 20)) < 1)
+        assert.ok(Math.abs(smaller.x - full.x - (id === 3 ? 0 : 32)) < 1)
+        assert.ok(Math.abs(smaller.y - full.y - (horizontal ? 0 : 20)) < 1)
         await drag(
-          primaryGrip,
-          primary.x + 13 + (id === 5 ? -40 : 40),
-          primary.y + 13 + (horizontal ? 0 : 20),
+          box,
+          8 + 960 * (0.13 + 0.37 * (id % 3)),
+          8 + 540 * (0.14 + 0.34 * Math.floor(id / 3)),
         )
-        const restored = await box.boundingBox()
-        if (horizontal) assert.equal(restored.width, 936)
-        else assert.equal(restored.height, 516)
+        assert.deepEqual(await box.boundingBox(), full)
       }
       if (id >= 6) {
         const frame = await player.boundingBox()
@@ -445,13 +480,25 @@ async function run() {
         assert.ok(Math.abs(frame.y + frame.height - area.y - area.height - 12) < 1)
       }
     }
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await beginDrag(box, 488, 84)
+    assert.equal(await box.evaluate((el) => el.getAnimations().length), 0)
+    assert.deepEqual(await box.boundingBox(), presetsById.get(1))
+    await page.mouse.move(840, 450)
+    await page.mouse.up()
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
     await page.keyboard.down('Alt')
     await drag(box, 488, 451)
     await page.keyboard.up('Alt')
-    assert.equal(await box.getAttribute('data-position'), 'free')
     assert.ok(await density.evaluate((el) => !el.closest('label').hidden))
-    await drag(box, 430, 250)
-    assert.equal(await box.getAttribute('data-position'), 'free')
+    const startFree = await box.boundingBox()
+    await beginDrag(box, 488, 84)
+    await checkMotion()
+    assert.deepEqual(await box.boundingBox(), presetsById.get(1))
+    await page.mouse.move(430, 250)
+    await checkMotion()
+    assert.equal((await box.boundingBox()).width, startFree.width)
+    await page.mouse.up()
     const moved = await box.boundingBox()
     assert.ok(Math.abs(moved.x + moved.width / 2 - 430) < 1)
     assert.ok(Math.abs(moved.y + moved.height / 2 - 250) < 1)
@@ -469,12 +516,12 @@ async function run() {
     assert.ok(custom.width > moved.width && custom.height > moved.height)
     const restoredPage = await context.newPage()
     await restoredPage.goto('https://www.youtube.com/channel/live')
-    await restoredPage.waitForSelector('#box[data-position="free"]', { timeout: 5000 })
+    await restoredPage.waitForSelector('#box', { timeout: 5000 })
     assert.deepEqual(await restoredPage.locator('#box').boundingBox(), custom)
     await restoredPage.close()
     await page.bringToFront()
     await drag(box, 840, 450)
-    assert.equal(await box.getAttribute('data-position'), '8')
+    assert.deepEqual(await box.boundingBox(), presetsById.get(8))
     await burst('youtube', 5, 5)
     const before = await box.boundingBox()
     await messages.nth(4).waitFor()
@@ -515,16 +562,17 @@ async function run() {
     await density.press('End')
     await fold.click()
     await drag(box, 130, 270)
-    assert.equal(await box.getAttribute('data-position'), '3')
+    assert.deepEqual(await box.boundingBox(), presetsById.get(3))
     assert.equal(await density.inputValue(), '8')
     assert.equal(await messages.first().evaluate((el) => getComputedStyle(el).paddingTop), '1px')
     await drag(box, 840, 450)
-    assert.equal(await box.getAttribute('data-position'), '8')
+    assert.deepEqual(await box.boundingBox(), presetsById.get(8))
     await fold.click()
     assert.equal(await messages.first().evaluate((el) => getComputedStyle(el).paddingTop), '1px')
     for (const id of ['font', 'alpha']) await page.locator('quiet-overlay #' + id).press('End')
     await page.goto('https://www.youtube.com/channel/live')
-    await page.waitForSelector('#box[data-position="8"]')
+    await page.waitForSelector('#box')
+    assert.deepEqual(await box.boundingBox(), presetsById.get(8))
     assert.equal(
       await page.locator('#feed').evaluate((el) => getComputedStyle(el).fontSize),
       '22px',
@@ -537,14 +585,15 @@ async function run() {
     assert.equal(await density.inputValue(), '8')
     await page.locator('#reset').click()
     assert.equal(await ink.inputValue(), '#ffffff')
-    assert.equal(await box.getAttribute('data-position'), '8')
+    assert.deepEqual(await box.boundingBox(), presetsById.get(8))
     await page.reload()
-    await page.waitForSelector('#box[data-position="8"]')
+    await page.waitForSelector('#box')
+    assert.deepEqual(await box.boundingBox(), presetsById.get(8))
     await player.hover()
     await page.mouse.move(850, 60, { steps: 5 })
     await toggle.click()
     await drag(box, 488, 451)
-    assert.equal(await box.getAttribute('data-position'), '7')
+    assert.deepEqual(await box.boundingBox(), presetsById.get(7))
     assert.equal(await popup.getAttribute('aria-pressed'), 'true')
     await page.goto('https://www.youtube.com/channel/live')
     await expectQuiet()
@@ -688,7 +737,7 @@ async function run() {
     assert.equal(await popup.getAttribute('aria-pressed'), 'true')
     await drag(box, 130, 270)
     assert.equal(await scroll.getAttribute('aria-pressed'), 'true')
-    assert.equal(await box.getAttribute('data-position'), '3')
+    assert.deepEqual(await box.boundingBox(), presetsById.get(3))
     const side = await player.boundingBox()
     await drag(page.locator('#bottom-right'), 320, side.y + side.height - 1)
     const expanded = await box.boundingBox()
@@ -738,14 +787,15 @@ async function run() {
     assert.equal(await messages.first().innerText(), 'B72')
     await density.press('End')
     await page.reload()
-    await page.waitForSelector('#box[data-position="3"]')
+    await page.waitForSelector('#box')
+    assert.deepEqual(await box.boundingBox(), expanded)
     assert.equal(await density.inputValue(), '8')
     await page.mouse.move(430, 200, { steps: 5 })
     await page.mouse.move(850, 60, { steps: 5 })
     await toggle.click()
     await page.locator('quiet-overlay #reset').click()
     assert.equal(await density.inputValue(), '5')
-    assert.equal(await box.getAttribute('data-position'), '3')
+    assert.deepEqual(await box.boundingBox(), expanded)
     assert.ok(await density.isVisible())
     console.log('Chrome passed', context.browser()?.version(), dirs)
   } finally {
