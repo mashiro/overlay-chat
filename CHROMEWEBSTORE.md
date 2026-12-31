@@ -1,12 +1,5 @@
 # Chrome Web Store listing for Overlay Chat
 
-Last updated 2026-12-31 · Source version 1.0.0
-
-Copy the text blocks into the Developer Dashboard. Keep this file outside the upload ZIP.
-Check the localized descriptions inside the selected ZIP before upload. Earlier builds with the same version can have different descriptions.
-
-At the last check, every file in `.output/overlay-chat-1.0.0-chrome.zip` matched `.output/chrome-mv3/`. The copies directly under `.output/store/` and `.output/store/current/` differed from that build. Recheck after rebuilding.
-
 ## Store listing
 
 | Field | Value |
@@ -85,8 +78,6 @@ Save user-selected overlay positions, frame sizes, spacing, font and appearance 
 
 ### Host permission justification
 
-The manifest declares two content script match patterns and no separate `host_permissions` list.
-
 ```text
 Overlay Chat runs on https://www.youtube.com/* and https://www.twitch.tv/* to find the player and display newly rendered chat messages, stickers and emotes over the video, including during chat replay. YouTube chat and HyperChat use same-origin frames. Twitch chat appears on the stream page. Both sites let viewers navigate to a video without reloading the tab, so the extension needs to detect navigation from other paths on those two sites.
 ```
@@ -101,8 +92,6 @@ No. All executable code is packaged. Twitch animated emotes are images.
 
 ### Data use
 
-The extension reads page data locally. The developer receives no messages, viewing activity or preferences. Review the following inventory against the dashboard's collection definitions before certifying. These are implementation facts, not a record of previously submitted selections.
-
 | Category | Local use | Off-device disclosure |
 | --- | --- | --- |
 | Website content | Display chat, stickers, emotes, notices and gifts. Use message IDs to suppress duplicates. | Chrome may request an emote image from static-cdn.jtvnw.net. Twitch receives the image URL without the page referrer or chat text. |
@@ -115,11 +104,7 @@ The extension reads page data locally. The developer receives no messages, viewi
 | Authentication information | No extension login or credential collection | None |
 | User activity | No analytics, clickstream or keystroke logging | None |
 
-Display preferences persist locally until changed or the extension is uninstalled. Turning the overlay off clears visible and queued messages. Switching videos or streams, reloading or closing the tab also clears in-memory duplicate tracking.
-
 ### Data use certifications
-
-Verify all three statements when submitting.
 
 - The developer does not sell or transfer user data to third parties outside approved use cases.
 - The developer does not use or transfer user data for purposes unrelated to the extension’s single purpose.
@@ -137,13 +122,9 @@ No extension account, API key or test credentials are required.
 5. Reload the page to verify that display settings persist. To test replay, open a recording with chat replay available and keep the chat panel open.
 ```
 
-### Known limitations
-
-Messages follow the chat panel even when playback pauses or ends. Busy chats and background tabs can delay messages. Scrolling or reloading chat may repeat older messages. Pop-out chat, Shorts, picture-in-picture and players embedded on other sites are unsupported.
-
 ## Graphics and assets
 
-Use the numbered screenshots in order for each language. The screenshots are local files under `.output/store/screens/` and are absent from a fresh checkout. Check them against the release before reuse.
+Screenshots are in `.output/store/screens/`.
 
 | Asset | Dimensions | English | Japanese |
 | --- | --- | --- | --- |
@@ -151,26 +132,3 @@ Use the numbered screenshots in order for each language. The screenshots are loc
 | Bottom-center popups | 1280 × 800 JPEG | `en1.jpg` | `ja1.jpg` |
 | Left-side scrolling chat | 1280 × 800 JPEG | `en2.jpg` | `ja2.jpg` |
 | Design settings and preview | 1280 × 800 JPEG | `en3.jpg` | `ja3.jpg` |
-
-Optional assets without a recorded file here include the 440 × 280 small promo tile and the 1400 × 560 marquee tile.
-
-## Distribution and developer account
-
-Preserve the existing dashboard values for publisher name, verified contact email, visibility, regions and pricing. These settings are unverified here. Keep private account details out of this public repository.
-
-## Version history and review notes
-
-| Version | Scope | Submission status |
-| --- | --- | --- |
-| 1.0.0 | YouTube and Twitch live chat, replay, HyperChat support and customizable overlay | Source version verified. Submission date and status unconfirmed. |
-
-No rejection correspondence is recorded here. For future reviews, record the version, date, review issue, fix and resubmission status without private correspondence.
-
-## Update checklist
-
-- Compare the ZIP manifest, localized descriptions and site access with this document.
-- Update both listings, screenshots and reviewer steps when controls or behavior change.
-- Recheck storage, network requests, data disclosures and the public privacy policy together.
-- Record the submitted version and outcome after checking the dashboard.
-
-[Store listing guidance](https://developer.chrome.com/docs/webstore/cws-dashboard-listing) · [Privacy practices guidance](https://developer.chrome.com/docs/webstore/cws-dashboard-privacy)
