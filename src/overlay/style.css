@@ -55,6 +55,11 @@ section,
   inset: 0;
   pointer-events: none;
 }
+#feed,
+#exits,
+#sample {
+  font-size: var(--chat-font);
+}
 #feed {
   position: relative;
 }
@@ -179,7 +184,7 @@ i.active {
 }
 #toolbar,
 section {
-  right: var(--gutter);
+  right: 12px;
 }
 #toolbar {
   display: flex;
@@ -204,7 +209,8 @@ section {
   stroke-linejoin: round;
   flex: none;
 }
-#hide {
+#hide,
+#layout {
   width: 32px;
   padding: 0;
 }
@@ -217,26 +223,25 @@ section {
 #reset {
   grid-column: 1 / -1;
 }
-#toggle[aria-expanded='true'] {
+#done {
+  flex: none;
   color: var(--accent);
   border-color: #87efce88;
 }
 #hide[aria-pressed='true'] .slash,
-#hide[aria-pressed='false'] .chat-icon,
-#toggle[aria-expanded='true'] .settings-icon,
-#toggle[aria-expanded='false'] .done-icon {
+#hide[aria-pressed='false'] .chat-icon {
   display: none;
 }
 #toolbar.idle:not(:hover) button:not(:focus-visible) {
   opacity: 0;
   pointer-events: none;
 }
-#toolbar:has(#fold:not([hidden])) {
-  gap: 6px;
-  width: min(276px, 100% - 40px);
+#toolbar:has(#modes:not([hidden])),
+section {
+  width: min(276px, 100% - 24px);
 }
-#box.edit ~ :is(section, #toolbar) {
-  right: 28px;
+#toolbar:has(#modes:not([hidden])) {
+  gap: 6px;
 }
 #modes {
   display: flex;
@@ -267,16 +272,8 @@ section {
   text-shadow: none;
   font-weight: 650;
 }
-#fold {
-  width: 32px;
-  padding: 0;
-}
-#fold[aria-expanded='false'] .chevron {
-  transform: rotate(180deg);
-}
 section {
   top: 52px;
-  width: min(276px, 100% - 40px);
   max-height: calc(100% - 104px);
   display: flex;
   flex-direction: column;
@@ -349,45 +346,69 @@ output {
 input[type='range'] {
   height: 20px;
   background: transparent;
+  cursor: grab;
+  border-radius: 6px;
+}
+input[type='range']:active {
+  cursor: grabbing;
 }
 input[type='range']::-webkit-slider-runnable-track {
-  height: 4px;
-  border-radius: 2px;
-  background: linear-gradient(to right, var(--accent) var(--progress), #ffffff45 var(--progress));
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(to right, var(--accent) var(--progress), #ffffff59 var(--progress));
 }
 input[type='range']::-webkit-slider-thumb {
   appearance: none;
-  width: 12px;
-  height: 12px;
-  margin-top: -4px;
-  background: var(--accent);
+  width: 16px;
+  height: 16px;
+  margin-top: -5px;
+  background: #fff;
+  border: 2px solid var(--accent);
   border-radius: 50%;
-  box-shadow: 0 1px 3px #09182699;
+  box-shadow: 0 1px 4px #091826cc;
 }
-#side-density {
-  row-gap: 0;
+input[type='range']:is(:hover, :focus-visible)::-webkit-slider-thumb {
+  box-shadow:
+    0 0 0 4px #87efce40,
+    0 1px 4px #091826cc;
 }
-#side-density input,
-#side-density > span {
+input[type='range']:active::-webkit-slider-thumb {
+  background: var(--accent);
+  border-color: white;
+}
+label > input:where([type='range']):only-child {
   grid-column: 2/-1;
 }
-#side-density output {
-  display: none;
-}
-#side-density > span {
-  display: flex;
-  justify-content: space-between;
-  font-size: 11px;
-  color: var(--muted);
+@container (height >= 380px) {
+  #basic > label,
+  #design > label {
+    grid-template-columns: 1fr auto;
+    row-gap: 0;
+  }
+  label > output {
+    grid-area: 1 / 2;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  label > input[type='range'] {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    height: 26px;
+  }
 }
 #preview {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   place-items: center;
   min-height: 42px;
   background: linear-gradient(105deg, #21354a, #587581 56%, #b9d1d2);
   border-radius: var(--corner);
 }
 #sample {
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   padding: 4px 10px;
   line-height: 1.45;
 }
@@ -461,7 +482,6 @@ input[type='checkbox']:checked::before {
     --space: 4px;
     top: 48px;
     max-height: calc(100% - 56px);
-    right: 12px;
   }
   header button {
     min-height: 28px;
@@ -474,17 +494,17 @@ input[type='checkbox']:checked::before {
   }
 }
 @container (width < 300px) {
-  #toolbar:has(#fold:not([hidden])) {
+  #toolbar:has(#modes:not([hidden])) {
     gap: 3px;
   }
   #toolbar #modes button {
     font-size: 11px;
     padding: 0 2px;
   }
-  #toggle[aria-expanded='true'] {
+  #done {
     padding: 0 5px;
   }
-  #toggle[aria-expanded='true'] svg {
+  #done svg {
     display: none;
   }
   #presets {
@@ -505,18 +525,18 @@ input[type='checkbox']:checked::before {
 }
 
 @container (width < 250px) {
-  #box.edit ~ :is(section, #toolbar) {
-    right: 12px;
-    width: calc(100% - 24px);
+  #toggle span {
+    display: none;
+  }
+  #toggle {
+    width: 32px;
+    padding: 0;
   }
   #toolbar #modes button {
     font-size: 10px;
     padding: 0 1px;
   }
-  #fold {
-    width: 24px;
-  }
-  #toggle[aria-expanded='true'] {
+  #done {
     font-size: 11px;
     padding: 0 2px;
   }

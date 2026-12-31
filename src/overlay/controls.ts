@@ -1,18 +1,15 @@
-import { i18n } from '#i18n'
 import { bindDesign } from './design-controls'
-import { maxVisible } from '../comments/limits'
 import { defaults, type Preferences } from './preferences'
 import { setRange, type View } from './view'
-import * as layout from './layout'
+import { maxLevel } from './layout'
 
 export function bindControls(view: View, preferences: Preferences, draw: () => void) {
   const { $ } = view
   const { settings, save } = preferences
   const renderDesign = bindDesign(view, preferences, draw)
-  const fields = ['font', 'count', 'alpha', 'sideDensity'] as const
-  const units = { font: 'px', alpha: '%', sideDensity: '' }
-  $<HTMLInputElement>('#sideDensity').max = String(layout.maxDensity)
-  $<HTMLInputElement>('#count').max = String(maxVisible)
+  const fields = ['fontLevel', 'alpha', 'densityLevel'] as const
+  for (const id of ['fontLevel', 'densityLevel'])
+    $<HTMLInputElement>('#' + id).max = String(maxLevel)
   const feed = $('#feed')
   const modes = ['popup', 'scroll'] as const
   for (const mode of modes) {
@@ -27,15 +24,10 @@ export function bindControls(view: View, preferences: Preferences, draw: () => v
     for (const mode of modes)
       $('#' + mode).setAttribute('aria-pressed', String(settings.flow === mode))
     renderDesign()
-    for (const id of fields) {
-      const input = $<HTMLInputElement>('#' + id)
-      setRange(input, settings[id])
-      input.nextElementSibling!.textContent =
-        id === 'count' ? i18n.t('count', [String(settings.count)]) : settings[id] + units[id]
-    }
+    for (const id of fields) setRange($<HTMLInputElement>('#' + id), settings[id])
+    $('#alpha + output').textContent = settings.alpha + '%'
     const popup = settings.flow === 'popup'
     $('#side-density').hidden = popup
-    $('#popup-count').hidden = !popup
     feed.style.opacity = String(settings.alpha / 100)
   }
   $('#reset').onclick = () => {

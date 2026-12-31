@@ -267,6 +267,8 @@ async function run() {
     )
     await page.mouse.move(400, 250)
     const toggle = page.locator('quiet-overlay #toggle')
+    const layout = page.locator('quiet-overlay #layout')
+    const finish = page.locator('quiet-overlay #done')
     const opacity = () => toggle.evaluate((el) => getComputedStyle(el).opacity)
     await page.waitForTimeout(850)
     assert.equal(await opacity(), '0', 'hide promptly when the pointer is still')
@@ -277,26 +279,45 @@ async function run() {
     await toggle.click()
     await page.mouse.move(400, 250)
     await page.waitForTimeout(850)
-    assert.equal(await opacity(), '1', 'stay open while editing')
-    for (const selector of ['#toggle', '#fold', 'section', '#reset', '#hide']) {
+    assert.equal(await finish.evaluate((el) => getComputedStyle(el).opacity), '1')
+    assert.equal(await page.locator('quiet-overlay .grip:visible').count(), 0)
+    assert.ok(await page.locator('quiet-overlay #settings').isVisible())
+    for (const selector of ['#toggle', '#layout', 'section', '#reset', '#hide']) {
       const color = await page
         .locator('quiet-overlay ' + selector)
         .evaluate((el) => getComputedStyle(el).backgroundColor)
       assert.match(color, /^rgba\(.*, 0\.[1-7]\d*\)$/)
     }
-    const density = page.locator('quiet-overlay #sideDensity')
+    const density = page.locator('quiet-overlay #densityLevel')
     assert.ok(await density.isHidden())
     const design = page.locator('quiet-overlay #design-toggle')
     const basic = page.locator('quiet-overlay #basic-toggle')
     assert.equal(await basic.getAttribute('aria-pressed'), 'true')
     assert.equal(await basic.textContent(), labels.basic)
-    assert.equal(
-      await page.locator('quiet-overlay #popup-count output').textContent(),
-      labels.count.replace('$1', '10'),
-    )
+    const checkSliders = async () => {
+      const sliders = page.locator('quiet-overlay input[type=range]:visible')
+      assert.ok((await sliders.count()) > 0)
+      assert.ok(
+        await sliders.evaluateAll((inputs) =>
+          inputs.every(
+            (input) =>
+              input.clientWidth === input.parentElement.clientWidth && input.clientHeight >= 24,
+          ),
+        ),
+      )
+    }
+    await checkSliders()
+    assert.equal(await page.locator('quiet-overlay #count').count(), 0)
+    for (const id of ['fontLevel', 'densityLevel']) {
+      const input = page.locator('quiet-overlay #' + id)
+      assert.equal(await input.inputValue(), '5')
+      assert.equal(await input.evaluate((el) => el.parentElement.childElementCount), 1)
+    }
+    assert.equal(await page.locator('quiet-overlay #alpha + output').textContent(), '80%')
     await design.click()
     assert.equal(await basic.getAttribute('aria-pressed'), 'false')
     assert.equal(await design.getAttribute('aria-pressed'), 'true')
+    await checkSliders()
     const presets = page.locator('quiet-overlay #presets button')
     assert.equal(await presets.count(), 6)
     const bold = page.locator('quiet-overlay #bold')
@@ -342,10 +363,11 @@ async function run() {
       }, width)
       const frame = await player.boundingBox()
       const panel = await page.locator('quiet-overlay section').boundingBox()
-      const done = await page.locator('#toggle').boundingBox()
+      const done = await finish.boundingBox()
       const gap = panel.y - done.y - done.height
       assert.ok(gap >= 0 && gap <= 12, 'Open directly below the settings button')
       assert.ok(Math.abs(panel.x + panel.width - done.x - done.width) < 1)
+      assert.ok(Math.abs(frame.x + frame.width - done.x - done.width - 12) < 1)
       assert.ok(panel.width <= 280 && panel.x >= frame.x)
       assert.ok(panel.y + panel.height <= frame.y + frame.height - 52)
     }
@@ -369,15 +391,16 @@ async function run() {
     await player.evaluate((el) => {
       el.style.height = '540px'
     })
-    await page.locator('quiet-overlay #count').press('End')
-    const fold = page.locator('quiet-overlay #fold')
     const scroll = page.locator('quiet-overlay #scroll')
     const popup = page.locator('quiet-overlay #popup')
     assert.equal(await popup.getAttribute('aria-pressed'), 'true')
     await scroll.click()
+    await checkSliders()
     assert.ok(await density.isVisible())
-    assert.equal(await fold.getAttribute('aria-expanded'), 'true')
-    await fold.click()
+    const settingsDone = await finish.boundingBox()
+    await finish.click()
+    await layout.click()
+    assert.deepEqual(await finish.boundingBox(), settingsDone)
     assert.equal(await page.locator('quiet-overlay section').isHidden(), true)
     await page.locator('#top-left').click({ trial: true })
     await player.evaluate((el) => {
@@ -456,10 +479,10 @@ async function run() {
         const full = await box.boundingBox()
         const grip = await other.boundingBox()
         const horizontal = id === 1 || id === 7
-        if (horizontal) assert.equal(full.width, 936)
+        if (horizontal) assert.equal(full.width, 768)
         else {
-          assert.equal(full.height, 516)
-          assert.ok(Math.abs(full.width - 960 * 0.32) < 1)
+          assert.equal(full.height, 405)
+          assert.ok(Math.abs(full.width - 960 * 0.3) < 1)
         }
         await drag(other, grip.x + 13 + (id === 3 ? -32 : 32), grip.y + 13 + (horizontal ? 0 : 20))
         const smaller = await box.boundingBox()
@@ -557,32 +580,34 @@ async function run() {
     assert.ok(
       after.width > before.width && Math.abs(before.x + before.width - after.x - after.width) < 1,
     )
-    await fold.click()
+    await finish.click()
+    await toggle.click()
     assert.ok(await density.isVisible())
     await density.press('End')
-    await fold.click()
+    await finish.click()
+    await layout.click()
     await drag(box, 130, 270)
     assert.deepEqual(await box.boundingBox(), presetsById.get(3))
-    assert.equal(await density.inputValue(), '8')
+    assert.equal(await density.inputValue(), '10')
     assert.equal(await messages.first().evaluate((el) => getComputedStyle(el).paddingTop), '1px')
     await drag(box, 840, 450)
     assert.deepEqual(await box.boundingBox(), presetsById.get(8))
-    await fold.click()
+    await finish.click()
+    await toggle.click()
     assert.equal(await messages.first().evaluate((el) => getComputedStyle(el).paddingTop), '1px')
-    for (const id of ['font', 'alpha']) await page.locator('quiet-overlay #' + id).press('End')
+    for (const id of ['fontLevel', 'alpha']) await page.locator('quiet-overlay #' + id).press('End')
     await page.goto('https://www.youtube.com/channel/live')
     await page.waitForSelector('#box')
     assert.deepEqual(await box.boundingBox(), presetsById.get(8))
     assert.equal(
       await page.locator('#feed').evaluate((el) => getComputedStyle(el).fontSize),
-      '22px',
+      '20.25px',
     )
-    assert.equal(await page.locator('quiet-overlay #count').inputValue(), '20')
     assert.equal(await page.locator('#feed').evaluate((el) => getComputedStyle(el).opacity), '1')
     await page.mouse.move(400, 250)
     await page.locator('#toggle').click()
     assert.equal(await ink.inputValue(), '#ff3388')
-    assert.equal(await density.inputValue(), '8')
+    assert.equal(await density.inputValue(), '10')
     await page.locator('#reset').click()
     assert.equal(await ink.inputValue(), '#ffffff')
     assert.deepEqual(await box.boundingBox(), presetsById.get(8))
@@ -591,7 +616,7 @@ async function run() {
     assert.deepEqual(await box.boundingBox(), presetsById.get(8))
     await player.hover()
     await page.mouse.move(850, 60, { steps: 5 })
-    await toggle.click()
+    await layout.click()
     await drag(box, 488, 451)
     assert.deepEqual(await box.boundingBox(), presetsById.get(7))
     assert.equal(await popup.getAttribute('aria-pressed'), 'true')
@@ -665,13 +690,18 @@ async function run() {
         result.displayed,
         Array.from({ length: count }, (_, i) => 'B' + i),
       )
+      if (limit === undefined) {
+        assert.ok(result.rows.length > 20)
+        assert.ok(result.rows.length < count)
+        limit = result.rows.length
+      }
       assert.deepEqual(
         result.rows,
         Array.from({ length: limit }, (_, i) => 'B' + (count - limit + i)),
       )
       assert.equal(result.clipped, false)
     }
-    await burst('youtube', 100, 10)
+    await burst('youtube', 100)
     await page.evaluate(() => history.pushState({}, '', '/watch?v=other'))
     await page.locator('quiet-overlay').waitFor({ state: 'detached' })
     await addLive('d', 'Old video')
@@ -681,10 +711,7 @@ async function run() {
       frame.replaceWith(replacement)
     })
     await expectQuiet()
-    assert.equal(
-      await page.locator('#toggle').getAttribute('title'),
-      labels.hint.replace('$1', labels.youtubeChat),
-    )
+    assert.equal(await layout.getAttribute('title'), labels.hint.replace('$1', labels.youtubeChat))
     await addLive('b', emoji + emoji)
     await messages.first().waitFor()
     await checkEmoji(messages.first())
@@ -701,25 +728,33 @@ async function run() {
     await page.waitForTimeout(200)
     await expectQuiet()
     await pauseVideo()
+    await page.locator('quiet-overlay #feed').evaluate((feed) => {
+      const observer = new MutationObserver(() => {
+        observer.disconnect()
+        const el = feed.lastElementChild
+        window.popupEntry = [el.getAnimations().length, getComputedStyle(el).opacity]
+      })
+      observer.observe(feed, { childList: true })
+    })
     await addLive('e', 'Replaced player')
     await messages.first().waitFor()
     assert.equal(await messages.first().innerText(), 'Replaced player')
-    const fade = await messages.first().evaluate(
+    assert.deepEqual(await page.evaluate(() => window.popupEntry), [0, '1'])
+    const exit = await messages.first().evaluate(
       (el) =>
         new Promise((resolve) => {
-          const root = el.getRootNode()
           const observer = new MutationObserver(() => {
             if (el.parentElement?.id === 'feed') return
             observer.disconnect()
-            const animation = el.getAnimations()[0]
-            resolve(animation?.effect.getKeyframes().map((k) => k.opacity) ?? [])
+            const effect = el.getAnimations()[0]?.effect
+            resolve([effect?.getTiming().duration, effect?.getKeyframes().map((k) => k.opacity)])
           })
-          observer.observe(root.querySelector('#feed'), { childList: true })
+          observer.observe(el.parentElement, { childList: true })
         }),
     )
     assert.ok(await page.locator('video').evaluate((video) => video.paused && !video.ended))
-    assert.deepEqual(fade, ['1', '0'])
-    await page.waitForTimeout(300)
+    assert.deepEqual(exit, [80, ['1', '0']])
+    await page.locator('quiet-overlay #exits .msg').waitFor({ state: 'detached' })
     assert.equal(await messages.count(), 0)
     await page.goto('https://www.twitch.tv/test')
     await expectQuiet()
@@ -733,15 +768,18 @@ async function run() {
     await messages.first().waitFor()
     assert.equal(await messages.first().innerText(), 'New Twitch!')
     await page.mouse.move(400, 250)
-    await page.locator('#toggle').click()
+    await layout.click()
     assert.equal(await popup.getAttribute('aria-pressed'), 'true')
     await drag(box, 130, 270)
     assert.equal(await scroll.getAttribute('aria-pressed'), 'true')
     assert.deepEqual(await box.boundingBox(), presetsById.get(3))
     const side = await player.boundingBox()
+    await drag(page.locator('#top'), side.x + 165, side.y + 1)
     await drag(page.locator('#bottom-right'), 320, side.y + side.height - 1)
     const expanded = await box.boundingBox()
     assert.ok(Math.abs(side.y + side.height - expanded.y - expanded.height - 12) < 1)
+    await finish.click()
+    await toggle.click()
     await burst('twitch', 100, 14)
     await density.press('Home')
     assert.equal(await messages.count(), 10)
@@ -751,20 +789,19 @@ async function run() {
         getComputedStyle(a).paddingTop,
         b.getBoundingClientRect().top - a.getBoundingClientRect().top,
       ])
-    assert.deepEqual(await rowStyle(), ['15px', '9px', 51])
+    assert.deepEqual(await rowStyle(), ['13.5px', '9px', 49])
     await density.press('End')
-    await burst('twitch', 100, 19)
-    assert.deepEqual(await rowStyle(), ['15px', '1px', 27])
+    await burst('twitch', 100, 20)
+    assert.deepEqual(await rowStyle(), ['13.5px', '1px', 25])
     await density.fill('5')
-    assert.deepEqual(await rowStyle(), ['15px', '4px', 36])
+    assert.deepEqual(await rowStyle(), ['13.5px', '5px', 37])
     assert.equal(await messages.count(), 14)
     assert.ok(
       await messages.evaluateAll((items) =>
         items.every((el) => getComputedStyle(el).opacity === '1'),
       ),
     )
-    assert.equal(await page.locator('#feed').evaluate((el) => getComputedStyle(el).opacity), '0.9')
-    assert.ok(await page.locator('quiet-overlay #count').isHidden())
+    assert.equal(await page.locator('#feed').evaluate((el) => getComputedStyle(el).opacity), '0.8')
     await player.evaluate((el) => {
       el.style.height = '1080px'
     })
@@ -773,9 +810,14 @@ async function run() {
         document.querySelector('quiet-overlay').shadowRoot.querySelector('#feed').clientHeight >
         1000,
     )
-    await burst('twitch', 100, 29)
+    assert.deepEqual(await rowStyle(), ['27px', '5px', 57])
+    assert.equal(
+      await page.locator('quiet-overlay #sample').evaluate((el) => getComputedStyle(el).fontSize),
+      '27px',
+    )
+    await burst('twitch', 100, 18)
     await page.waitForTimeout(15500)
-    assert.equal(await messages.count(), 29)
+    assert.equal(await messages.count(), 18)
     await page.evaluate(() =>
       document.body.insertAdjacentHTML(
         'beforeend',
@@ -783,13 +825,13 @@ async function run() {
       ),
     )
     await messages.filter({ hasText: 'Newest' }).waitFor()
-    assert.equal(await messages.count(), 29)
-    assert.equal(await messages.first().innerText(), 'B72')
+    assert.equal(await messages.count(), 18)
+    assert.equal(await messages.first().innerText(), 'B82')
     await density.press('End')
     await page.reload()
     await page.waitForSelector('#box')
     assert.deepEqual(await box.boundingBox(), expanded)
-    assert.equal(await density.inputValue(), '8')
+    assert.equal(await density.inputValue(), '10')
     await page.mouse.move(430, 200, { steps: 5 })
     await page.mouse.move(850, 60, { steps: 5 })
     await toggle.click()

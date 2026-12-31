@@ -1,6 +1,6 @@
 import { bindToolbar } from './toolbar'
 import type { CommentReader } from '../sites/site'
-import type { Preferences } from './preferences'
+import { fontPixels, type Preferences } from './preferences'
 import { makeView } from './view'
 import { bindControls } from './controls'
 import { bindPosition } from './position'
@@ -24,7 +24,9 @@ export function mount(
     $('#feed').hidden = !enabled
     toolbar.render(enabled)
     renderSettings()
-    feed.reflow()
+    const font = fontPixels(host.clientHeight, preferences.settings.fontLevel)
+    host.style.setProperty('--chat-font', font + 'px')
+    feed.reflow(font)
   }
   function updateTitle() {
     toolbar.updateTitle(getReader()?.title)

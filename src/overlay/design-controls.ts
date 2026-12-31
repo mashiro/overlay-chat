@@ -44,7 +44,6 @@ export function bindDesign({ $ }: View, { settings, save }: Preferences, draw: (
     const design = resolveDesign(settings.design, settings.flow === 'popup')
     paint(feed, design)
     paint(sample, design)
-    sample.style.fontSize = settings.font + 'px'
     sample.style.opacity = String(settings.alpha / 100)
     for (const { button, design: preset } of presetButtons) {
       const active = (Object.keys(preset) as (keyof Design)[]).every(

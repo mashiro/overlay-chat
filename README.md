@@ -22,19 +22,19 @@ Open chat in the same tab as the video. The overlay starts empty and shows messa
 Move the pointer over the video to reveal the controls in the upper right.
 
 - Click the **speech bubble** to stop the overlay. This clears messages from the overlay and its queue while leaving the site’s chat open. Click it again to resume. The overlay turns back on when you switch videos, change streams, or reload the page.
-- Open **Chat settings** to move or resize the overlay. Drag the frame to move it and use the green handles to resize it. Adjust the font, colors, and opacity, then click **Done**.
+- Click the four-way arrow to move or resize the overlay. Drag the frame to move it and use the green handles to resize it. Click **Done** to finish.
 - Click **Reset** to restore the defaults and keep the current position.
 
-Choose **Pop-up** or **Scroll** in the toolbar. The arrow opens or closes the settings panel.
+Open **Chat settings** to choose **Pop-up** or **Scroll** and adjust the font, colors, and opacity.
 
 Drag near a target to preview the frame. Release to apply its default size and mode, even if you resized it last time. The top and bottom targets give you a wide pop-up area. The sides give you a tall scrolling column, and corners give you a smaller scrolling window.
 
 Move away from the target or hold **Alt** (**Option** on Mac) to place the frame freely. Moving and resizing keep your selected mode. The extension saves the current frame and mode.
 
-| Mode   | Behavior                                                                          | Setting         |
-| ------ | --------------------------------------------------------------------------------- | --------------- |
-| Pop-up | Messages pop up and disappear after about 10 seconds or sooner if space runs out. | **Max visible** |
-| Scroll | New messages enter from below and push older messages up.                         | **Spacing**     |
+Font size and scroll density each range from 0 to 10 and default to 5. At level 5, the font size is 2.5% of the video player’s height. Resizing the player scales the text, while resizing the chat frame changes how many messages fit.
+
+- **Pop-up** shows as many messages as fit without overlapping. Each message lasts about 10 seconds. When space runs out, the oldest messages disappear first.
+- **Scroll** adds new messages at the bottom and pushes older messages up. Adjust **Spacing** to change the gap between rows.
 
 ### Limitations
 

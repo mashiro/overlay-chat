@@ -19,7 +19,7 @@ export function positionPopup(feed: HTMLElement, el: HTMLElement) {
   )
   if (!point) return false
   coordinates.set(el, point)
-  el.style.transform = 'translate(' + point.x + 'px,' + point.y + 'px)'
+  el.style.translate = point.x + 'px ' + point.y + 'px'
   return true
 }
 
@@ -64,7 +64,7 @@ export function fadeRemoved(feed: HTMLElement, exits: HTMLElement, previous: Ele
     if (el.parentNode === exits) continue
     exits.append(el)
     const fade = el.animate([{ opacity: 1 }, { opacity: 0 }], {
-      duration: 150,
+      duration: 80,
       easing: 'ease-out',
       fill: 'forwards',
     })
