@@ -286,14 +286,17 @@ async function run() {
       const color = await page
         .locator('quiet-overlay ' + selector)
         .evaluate((el) => getComputedStyle(el).backgroundColor)
-      assert.match(color, /^rgba\(.*, 0\.[1-7]\d*\)$/)
+      assert.match(color, /^rgba\(.*, 0\.\d+\)$/)
     }
     const density = page.locator('quiet-overlay #densityLevel')
     assert.ok(await density.isHidden())
     const design = page.locator('quiet-overlay #design-toggle')
     const basic = page.locator('quiet-overlay #basic-toggle')
-    assert.equal(await basic.getAttribute('aria-pressed'), 'true')
-    assert.equal(await basic.textContent(), labels.basic)
+    assert.ok(await page.locator('quiet-overlay #basic #modes').isVisible())
+    assert.ok(await page.locator('quiet-overlay #basic #wrap').isVisible())
+    assert.ok(await page.locator('quiet-overlay #highlights').isHidden())
+    assert.ok(await basic.isHidden())
+    assert.equal(await basic.getAttribute('aria-label'), labels.back)
     const checkSliders = async () => {
       const sliders = page.locator('quiet-overlay input[type=range]:visible')
       assert.ok((await sliders.count()) > 0)
@@ -315,8 +318,11 @@ async function run() {
     }
     assert.equal(await page.locator('quiet-overlay #alpha + output').textContent(), '80%')
     await design.click()
-    assert.equal(await basic.getAttribute('aria-pressed'), 'false')
-    assert.equal(await design.getAttribute('aria-pressed'), 'true')
+    assert.ok(await basic.isVisible())
+    assert.ok(await page.locator('quiet-overlay #design #highlights').isVisible())
+    assert.ok(await page.locator('quiet-overlay #wrap').isHidden())
+    assert.ok(await design.isHidden())
+    assert.ok(await page.locator('quiet-overlay #modes').isHidden())
     await checkSliders()
     const presets = page.locator('quiet-overlay #presets button')
     assert.equal(await presets.count(), 6)
@@ -377,7 +383,7 @@ async function run() {
     const panel = page.locator('quiet-overlay #basic')
     assert.ok(
       await panel.evaluate(
-        (el) => el.scrollWidth === el.clientWidth && el.scrollHeight === el.clientHeight,
+        (el) => el.scrollWidth === el.clientWidth && el.scrollHeight > el.clientHeight,
       ),
     )
     await design.click()
@@ -386,7 +392,7 @@ async function run() {
         .locator('quiet-overlay #design')
         .evaluate((el) => el.scrollWidth === el.clientWidth),
     )
-    await page.locator('quiet-overlay #shadow').scrollIntoViewIfNeeded()
+    await page.locator('quiet-overlay #radius').scrollIntoViewIfNeeded()
     await basic.click()
     await player.evaluate((el) => {
       el.style.height = '540px'
@@ -397,6 +403,7 @@ async function run() {
     await scroll.click()
     await checkSliders()
     assert.ok(await density.isVisible())
+    assert.ok(await panel.evaluate((el) => el.scrollHeight === el.clientHeight))
     const settingsDone = await finish.boundingBox()
     await finish.click()
     await layout.click()

@@ -31,24 +31,26 @@ test('never overlap or exceed the frame', () => {
   assert.equal(place(100, 40, 90, 36, [a]), null)
   assert.equal(place(100, 40, 101, 36, []), null)
 })
+const message = (text: string) => ({ parts: [text] })
+
 test('Chat reload skips seen IDs, different posts with same text survive', () => {
   const q = inbox()
-  q.add('a', ['hi'])
-  q.add('a', ['hi'])
-  q.add('b', ['hi'])
-  assert.deepEqual(q.take(2), [['hi'], ['hi']])
-  q.add('a', ['hi'])
+  q.add('a', message('hi'))
+  q.add('a', message('hi'))
+  q.add('b', message('hi'))
+  assert.deepEqual(q.take(2), [message('hi'), message('hi')])
+  q.add('a', message('hi'))
   assert.deepEqual(q.take(2), [])
-  for (const id of ['c', 'd', 'e']) q.add(id, [id])
-  assert.deepEqual(q.take(2), [['c'], ['d']])
-  assert.deepEqual(q.take(2), [['e']])
+  for (const id of ['c', 'd', 'e']) q.add(id, message(id))
+  assert.deepEqual(q.take(2), [message('c'), message('d')])
+  assert.deepEqual(q.take(2), [message('e')])
 })
 
 test('messages without IDs remain independent', () => {
   const q = inbox()
-  q.add(undefined, ['same'])
-  q.add(undefined, ['same'])
-  assert.deepEqual(q.take(2), [['same'], ['same']])
+  q.add(undefined, message('same'))
+  q.add(undefined, message('same'))
+  assert.deepEqual(q.take(2), [message('same'), message('same')])
 })
 
 test('bottom anchors keep a 12px inset from the actual player edge', () => {
@@ -69,16 +71,16 @@ test('bottom anchors keep a 12px inset from the actual player edge', () => {
 test('live bursts schedule each batch, preserve every row in order and rearm', () => {
   let wakes = 0
   const q = inbox(() => wakes++)
-  for (const id of ['a', 'b', 'c']) q.add(id, [id])
+  for (const id of ['a', 'b', 'c']) q.add(id, message(id))
   assert.equal(wakes, 1)
-  assert.deepEqual(q.take(2), [['a'], ['b']])
+  assert.deepEqual(q.take(2), [message('a'), message('b')])
   assert.equal(wakes, 2)
-  assert.deepEqual(q.take(1), [['c']])
-  q.add('a', ['duplicate'])
+  assert.deepEqual(q.take(1), [message('c')])
+  q.add('a', message('duplicate'))
   assert.equal(wakes, 2)
-  q.add('d', ['new'])
+  q.add('d', message('new'))
   assert.equal(wakes, 3)
-  assert.deepEqual(q.take(2), [['new']])
+  assert.deepEqual(q.take(2), [message('new')])
 })
 
 test('fit ten short popups within a 710 by 166 frame without overlaps', () => {
@@ -165,6 +167,8 @@ test('popup positions vary vertically even within the same row height', () => {
 test('default scroll density centers the slider without changing popup padding', () => {
   assert.deepEqual(rowMetrics(516, 15, 'scroll', 5), {
     padding: 5,
+    gap: 7,
+    lines: 23,
     step: 39,
     capacity: 13,
   })
@@ -175,16 +179,22 @@ test('all scroll positions share density while popups keep their own layout', ()
   for (const id of [0, 2, 3, 5, 6, 8] as const) {
     assert.deepEqual(rowMetrics(516, 15, isPopup(id) ? 'popup' : 'scroll', 0), {
       padding: 9,
+      gap: 11,
+      lines: 22,
       step: 51,
       capacity: 10,
     })
     assert.deepEqual(rowMetrics(516, 15, isPopup(id) ? 'popup' : 'scroll', 5), {
       padding: 5,
+      gap: 7,
+      lines: 23,
       step: 39,
       capacity: 13,
     })
     assert.deepEqual(rowMetrics(516, 15, isPopup(id) ? 'popup' : 'scroll', 10), {
       padding: 1,
+      gap: 3,
+      lines: 23,
       step: 27,
       capacity: 19,
     })
@@ -227,19 +237,25 @@ test('top and bottom popup snaps use a quarter of the player height', () => {
 test('a stalled overlay keeps the newest 100 messages and resumes in order', () => {
   let wakes = 0
   const q = inbox(() => wakes++)
-  const messages = Array.from({ length: 4100 }, (_, i) => [String(i)])
-  for (const message of messages) q.add(message[0], message)
-  q.add('3999', ['duplicate of an evicted message'])
+  const messages = Array.from({ length: 4100 }, (_, i) => message(String(i)))
+  for (const item of messages) q.add(item.parts[0], item)
+  q.add('3999', message('duplicate of an evicted message'))
   assert.equal(wakes, 1)
   assert.deepEqual(q.take(3), messages.slice(4000, 4003))
   assert.equal(wakes, 2)
-  for (const text of ['a', 'b', 'c', 'd']) q.add(undefined, [text])
-  assert.deepEqual(q.take(200), [...messages.slice(4004), ['a'], ['b'], ['c'], ['d']])
+  for (const text of ['a', 'b', 'c', 'd']) q.add(undefined, message(text))
+  assert.deepEqual(q.take(200), [
+    ...messages.slice(4004),
+    message('a'),
+    message('b'),
+    message('c'),
+    message('d'),
+  ])
   assert.deepEqual(q.take(1), [])
   assert.equal(wakes, 2)
-  q.add(undefined, ['new'])
+  q.add(undefined, message('new'))
   assert.equal(wakes, 3)
-  assert.deepEqual(q.take(1), [['new']])
+  assert.deepEqual(q.take(1), [message('new')])
 })
 
 test('snap only near a target, measured in player pixels', () => {

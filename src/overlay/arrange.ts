@@ -23,19 +23,36 @@ export function positionPopup(feed: HTMLElement, el: HTMLElement) {
   return true
 }
 
-export function scrollRows(feed: HTMLElement, spacing: number) {
-  let index = 0
+export function scrollRows(feed: HTMLElement, gap: number) {
+  const available = feed.clientHeight - 4
+  let offset = 0
+  let count = 0
   for (let node = feed.lastElementChild; node; node = node.previousElementSibling) {
     const el = node as HTMLElement
-    el.style.transform = 'translateY(' + -spacing * index + 'px)'
-    index++
+    const height = el.getBoundingClientRect().height
+    if (count && offset + height > available) break
+    el.style.transform = 'translateY(' + -offset + 'px)'
+    offset += height + gap
+    count++
   }
+  return count
+}
+
+export function popupSizesUnchanged(feed: HTMLElement) {
+  for (const child of feed.children) {
+    const rect = coordinates.get(child)
+    const el = child as HTMLElement
+    if (!rect || rect.w !== el.offsetWidth || rect.h !== el.offsetHeight) return false
+  }
+  return true
 }
 
 export function resetPositions(feed: HTMLElement) {
   for (const el of feed.children) {
     coordinates.delete(el)
-    el.removeAttribute('style')
+    const style = (el as HTMLElement).style
+    style.translate = ''
+    style.transform = ''
   }
 }
 

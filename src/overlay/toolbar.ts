@@ -21,11 +21,32 @@ export function bindToolbar(player: Element, { $ }: View, changeEnabled: () => v
   player.addEventListener('pointermove', reveal)
   player.addEventListener('pointerleave', hideIdle)
   reveal()
+  const basic = $('#basic')
+  const design = $('#design')
+  const back = $('#basic-toggle')
+  const customize = $('#design-toggle')
+  function showDesign(open: boolean) {
+    design.hidden = !open
+    basic.hidden = open
+    if (open) design.scrollTop = 0
+  }
+  customize.onclick = () => {
+    showDesign(true)
+    back.focus()
+  }
+  back.onclick = () => {
+    showDesign(false)
+    customize.focus()
+  }
   function show(tool: 'layout' | 'settings' | null) {
     const idle = tool === null
     enable.hidden = layout.hidden = toggle.hidden = !idle
     done.hidden = idle
-    panel.hidden = $('#modes').hidden = tool !== 'settings'
+    panel.hidden = tool !== 'settings'
+    if (!panel.hidden) {
+      showDesign(false)
+      basic.scrollTop = 0
+    }
     box.classList.toggle('edit', tool === 'layout')
     reveal()
   }

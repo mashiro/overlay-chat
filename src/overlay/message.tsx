@@ -55,8 +55,14 @@ export function mountRows(feed: HTMLElement) {
     () => (
       <For each={rows()}>
         {(row) => (
-          <span class="msg" dir="auto">
-            {row.message.map((part) => (typeof part === 'string' ? part : renderEmoji(part)))}
+          <span
+            class="msg"
+            dir="auto"
+            data-member={row.message.member || undefined}
+            data-paid={row.message.paidColor ? true : undefined}
+            style={{ '--paid-color': row.message.paidColor }}
+          >
+            {row.message.parts.map((part) => (typeof part === 'string' ? part : renderEmoji(part)))}
           </span>
         )}
       </For>

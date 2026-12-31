@@ -4,6 +4,7 @@ import type { Site, CommentReader, CommentHistory } from './site'
 const watchSelector = 'ytd-watch-flexy[video-id]'
 
 export const youtube: Site = {
+  highlights: ['superChatColor', 'memberBorder'],
   player: '#movie_player',
   key: youtubeKey,
   navigationEvent: 'yt-navigate-finish',

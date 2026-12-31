@@ -11,6 +11,12 @@ export function bindControls(view: View, preferences: Preferences, draw: () => v
   for (const id of ['fontLevel', 'densityLevel'])
     $<HTMLInputElement>('#' + id).max = String(maxLevel)
   const feed = $('#feed')
+  const wrap = $<HTMLInputElement>('#wrap')
+  wrap.onchange = () => {
+    settings.wrap = wrap.checked
+    draw()
+    save('wrap')
+  }
   const modes = ['popup', 'scroll'] as const
   for (const mode of modes) {
     $('#' + mode).onclick = () => {
@@ -23,6 +29,7 @@ export function bindControls(view: View, preferences: Preferences, draw: () => v
   function renderSettings() {
     for (const mode of modes)
       $('#' + mode).setAttribute('aria-pressed', String(settings.flow === mode))
+    wrap.checked = settings.wrap
     renderDesign()
     for (const id of fields) setRange($<HTMLInputElement>('#' + id), settings[id])
     $('#alpha + output').textContent = settings.alpha + '%'
@@ -31,7 +38,9 @@ export function bindControls(view: View, preferences: Preferences, draw: () => v
     feed.style.opacity = String(settings.alpha / 100)
   }
   $('#reset').onclick = () => {
+    for (const highlight of settings.highlights) highlight.enabled = true
     Object.assign(settings, defaults(view.host.clientHeight), {
+      highlights: settings.highlights,
       frame: settings.frame,
       flow: settings.flow,
     })

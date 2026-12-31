@@ -1,3 +1,4 @@
+import type { HighlightKey } from '../sites/site'
 import { standard, decodeDesign, type Design } from './design'
 import { anchors, preset, relativeHeight, maxLevel, type Layout, type Frame } from './layout'
 
@@ -34,7 +35,9 @@ export interface Settings extends Layout {
   design: Design
   densityLevel: number
   fontLevel: number
+  wrap: boolean
   alpha: number
+  highlights: { key: HighlightKey; enabled: boolean }[]
 }
 export interface Preferences {
   settings: Settings
@@ -46,7 +49,9 @@ export function defaults(height: number): Settings {
     ...preset(7, height),
     densityLevel: defaultLevel,
     fontLevel: defaultLevel,
+    wrap: true,
     alpha: 80,
+    highlights: [],
   }
 }
 
@@ -90,29 +95,38 @@ export function decodeSettings(raw: unknown, height: number): Settings {
   if (validLevel(densityLevel)) settings.densityLevel = densityLevel
   else if (densityLevel === undefined && validLevel(sideDensity, 8))
     settings.densityLevel = Math.round((sideDensity / 8) * maxLevel)
+  if (typeof raw.wrap === 'boolean') settings.wrap = raw.wrap
   settings.fontLevel = readFontLevel(raw)
   if (typeof alpha === 'number' && Number.isInteger(alpha) && alpha >= 25 && alpha <= 100)
     settings.alpha = alpha
   return settings
 }
 
-type PreferenceField = keyof Settings | keyof Design | 'reset' | 'layout'
-const basicFields = ['fontLevel', 'alpha', 'densityLevel'] as const
+type PreferenceField = keyof Settings | HighlightKey | keyof Design | 'reset' | 'layout'
+const basicFields = ['fontLevel', 'alpha', 'densityLevel', 'wrap'] as const
 const designFields = Object.keys(standard) as (keyof Design)[]
 
-export function readPreferences(data: Record<string, unknown>, height: number): Settings {
+export function readPreferences(
+  data: Record<string, unknown>,
+  height: number,
+  keys: readonly HighlightKey[] = [],
+): Settings {
   const legacy = isRecord(data.settings) ? data.settings : {}
   const design: Record<string, unknown> = isRecord(legacy.design) ? { ...legacy.design } : {}
   for (const key of designFields) if (key in data) design[key] = data[key]
   const sizes: Record<string, unknown> = isRecord(legacy.sizes) ? { ...legacy.sizes } : {}
   for (const { id } of anchors) if ('size.' + id in data) sizes[id] = data['size.' + id]
-  return decodeSettings({ ...legacy, ...data, design, sizes }, height)
+  const settings = decodeSettings({ ...legacy, ...data, design, sizes }, height)
+  settings.highlights = keys.map((key) => ({ key, enabled: data[key] !== false }))
+  return settings
 }
 
 export function preferencePatch(settings: Settings, field: PreferenceField) {
   const patch: Record<string, unknown> = {}
   if (field === 'layout' || field === 'frame') patch.frame = settings.frame
   if (field === 'layout' || field === 'flow') patch.flow = settings.flow
+  for (const { key, enabled } of settings.highlights)
+    if (field === key || field === 'reset') patch[key] = enabled
   for (const key of basicFields) if (field === key || field === 'reset') patch[key] = settings[key]
   for (const key of designFields)
     if (field === key || field === 'design' || field === 'reset') patch[key] = settings.design[key]

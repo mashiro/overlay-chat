@@ -156,3 +156,45 @@ test('old popup limits have no effect on settings or reset', () => {
   expect(readPreferences({ count: 1 }, 540)).not.toHaveProperty('count')
   expect(preferencePatch(defaults(540), 'reset')).not.toHaveProperty('count')
 })
+
+test('highlight changes and resets only write the current site’s keys', () => {
+  const youtube = ['superChatColor', 'memberBorder'] as const
+  const twitch = ['bitsColor', 'subscriberBorder'] as const
+  const data = { bitsColor: false, subscriberBorder: false, memberBorder: 'invalid' }
+  const yt = readPreferences(data, 540, youtube)
+  expect(yt.highlights).toEqual([
+    { key: 'superChatColor', enabled: true },
+    { key: 'memberBorder', enabled: true },
+  ])
+  const reset = preferencePatch(yt, 'reset')
+  expect(reset.memberBorder).toBe(true)
+  expect(reset).not.toHaveProperty('bitsColor')
+  expect(reset).not.toHaveProperty('subscriberBorder')
+  const tw = readPreferences({ ...data, ...reset }, 540, twitch)
+  expect(tw.highlights.every(({ enabled }) => !enabled)).toBe(true)
+  expect(preferencePatch(tw, 'bitsColor')).toEqual({ bitsColor: false })
+  expect(preferencePatch(tw, 'design')).not.toHaveProperty('bitsColor')
+})
+
+test('reset and legacy null values use the same design in both modes', () => {
+  const reset = preferencePatch(defaults(540), 'reset')
+  const expected = { density: 72, radius: 8 }
+  expect(reset).toMatchObject(expected)
+  for (const flow of ['popup', 'scroll']) {
+    expect(readPreferences({ flow, density: null, radius: null }, 540).design).toMatchObject(
+      expected,
+    )
+    expect(readPreferences({ flow, density: 0, radius: 9 }, 540).design).toMatchObject({
+      density: 0,
+      radius: 9,
+    })
+  }
+})
+
+test('wrapping defaults to on, respects saved off and resets to on', () => {
+  expect(readPreferences({}, 540).wrap).toBe(true)
+  expect(readPreferences({ wrap: 'false' }, 540).wrap).toBe(true)
+  const settings = readPreferences({ wrap: false }, 540)
+  expect(preferencePatch(settings, 'wrap')).toEqual({ wrap: false })
+  expect(preferencePatch(defaults(540), 'reset').wrap).toBe(true)
+})
