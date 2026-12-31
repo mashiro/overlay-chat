@@ -17,49 +17,48 @@ export function createFeed(
   const { rows, setRows, dispose } = mountRows(feed)
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
   let motion: Animation | undefined
-  let capacity = settings.count
+  let scrollCapacity = 1
   let spacing = 0
   const popupLifetime = 10000
 
-  function reflow() {
+  function reflow(font: number) {
     const popup = settings.flow === 'popup'
-    exits.replaceChildren()
     motion?.cancel()
+    exits.replaceChildren()
     const changedMode = feed.classList.contains('pop') !== popup
     feed.classList.toggle('pop', popup)
     feed.classList.toggle('right', settings.frame.x > 0.5)
-    feed.style.fontSize = settings.font + 'px'
-    const metrics = rowMetrics(
-      feed.clientHeight,
-      settings.font,
-      settings.flow,
-      settings.sideDensity,
-    )
+    const metrics = rowMetrics(feed.clientHeight, font, settings.flow, settings.densityLevel)
     spacing = metrics.step
     feed.style.setProperty('--row-padding', metrics.padding + 'px')
-    capacity = popup ? settings.count : metrics.capacity
-    if (rows().length > capacity) setRows(rows().slice(-capacity))
     if (changedMode && popup) {
       const expires = performance.now() + popupLifetime
       for (const row of rows()) row.expires = expires
     }
     resetPositions(feed)
     if (!popup) {
+      scrollCapacity = metrics.capacity
+      if (rows().length > scrollCapacity) setRows(rows().slice(-scrollCapacity))
       scrollRows(feed, spacing)
       return
     }
-    const visible = rows().filter((_, index) =>
-      positionPopup(feed, feed.children[index] as HTMLElement),
-    )
+    // Give the newest messages first choice of space when the frame shrinks.
+    const visible = rows()
+      .toReversed()
+      .filter((_, index) =>
+        positionPopup(feed, feed.children[rows().length - 1 - index] as HTMLElement),
+      )
+      .reverse()
     if (visible.length !== rows().length) setRows(visible)
   }
 
   function append(messages: Message[], now: number) {
     const popup = settings.flow === 'popup'
-    const previous = popup && !reducedMotion.matches ? Array.from(feed.children) : undefined
     const expires = now + popupLifetime
+    const previous = popup && !reducedMotion.matches ? Array.from(feed.children) : undefined
     const incoming = messages.map((message) => ({ message, expires }))
-    setRows([...rows(), ...incoming].slice(-capacity))
+    const next = [...rows(), ...incoming]
+    setRows(popup ? next : next.slice(-scrollCapacity))
     if (!popup) {
       scrollRows(feed, spacing)
       motion?.cancel()
@@ -90,7 +89,7 @@ export function createFeed(
       if (!reducedMotion.matches) fadeRemoved(feed, exits, previous)
     }
     // Two popups may need the same space. Give each a frame before it can be displaced.
-    const messages = reader.takeLive(settings.flow === 'popup' ? 1 : capacity)
+    const messages = reader.takeLive(settings.flow === 'popup' ? 1 : scrollCapacity)
     if (messages.length) append(messages, now)
   }
   return {

@@ -35,9 +35,8 @@ module.exports = async function regressions(page, pauseVideo) {
   await page.waitForTimeout(100)
   actual.smallPlayer = await overlay.isVisible()
   await page.mouse.move(55, 100)
-  await overlay.locator('#toggle').click()
-  await overlay.locator('#fold').click()
-  await overlay.locator('#toggle').click()
+  await overlay.locator('#layout').click()
+  await overlay.locator('#done').click()
 
   await page.goto('https://www.youtube.com/channel/live')
   await overlay.waitFor()
@@ -108,11 +107,11 @@ module.exports = async function regressions(page, pauseVideo) {
     await tab.locator('quiet-overlay #toggle').evaluate((button) => button.click())
   }
   await settings(page)
-  await overlay.locator('#font').press('End')
+  await overlay.locator('#fontLevel').press('End')
   await settings(other)
   await other.locator('quiet-overlay #alpha').press('Home')
   await other.reload()
-  actual.font = await other.locator('quiet-overlay #font').inputValue()
+  actual.font = await other.locator('quiet-overlay #fontLevel').inputValue()
   actual.alpha = await other.locator('quiet-overlay #alpha').inputValue()
   await other.close()
   await page.bringToFront()
@@ -125,7 +124,7 @@ module.exports = async function regressions(page, pauseVideo) {
     stale: [],
     replacement: ['new stream'],
     replacedWatch: [],
-    font: '22',
+    font: '10',
     alpha: '25',
   })
 }

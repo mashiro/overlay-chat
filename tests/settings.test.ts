@@ -2,6 +2,7 @@ import { test, expect } from 'vite-plus/test'
 import {
   decodeSettings,
   defaults,
+  fontPixels,
   preferencePatch,
   readPreferences,
 } from '../src/overlay/preferences'
@@ -17,7 +18,7 @@ test('imports just the active legacy rectangle and mode', () => {
   expect(settings).toEqual({
     ...defaults(540),
     frame: { x: 1, y: 1, w: 0.4, h: (0.4 * 488) / 540 },
-    font: 22,
+    fontLevel: 10,
   })
   expect(readPreferences({ ...legacy, pos: 1, 'size.7': [0.7, 0.3] }, 540).frame.w).toBe(0.7)
   const frame = { x: 0.34, y: 0.4, w: 0.6, h: 0.2 }
@@ -71,12 +72,19 @@ test('design overrides survive reload and reject unsafe or invalid values', () =
   expect(defaults(540).design.ink).toBe('#ffffff')
 })
 
-test('side density preserves zero and rejects invalid slider values', () => {
-  expect(defaults(540).sideDensity).toBe(5)
-  for (const sideDensity of [0, 4, 8])
-    expect(decodeSettings({ sideDensity }, 540).sideDensity).toBe(sideDensity)
-  for (const sideDensity of [-1, 9, 1.5, null, '8'])
-    expect(decodeSettings({ sideDensity }, 540).sideDensity).toBe(5)
+test('font and density levels share a centered scale and persist independently', () => {
+  for (const field of ['fontLevel', 'densityLevel'] as const) {
+    expect(defaults(540)[field]).toBe(5)
+    expect(preferencePatch(defaults(540), 'reset')[field]).toBe(5)
+    for (let level = 0; level <= 10; level++) {
+      const patch = { [field]: level }
+      const settings = readPreferences({ fontScale: 150, sideDensity: 0, ...patch }, 540)
+      expect(settings[field]).toBe(level)
+      expect(preferencePatch(settings, field)).toEqual(patch)
+    }
+    for (const value of [-1, 11, 1.5, null, '8'])
+      expect(decodeSettings({ [field]: value }, 540)[field]).toBe(5)
+  }
 })
 
 test('snap saves only the current rectangle and mode and never recalls a previous size', () => {
@@ -93,8 +101,14 @@ test('snap saves only the current rectangle and mode and never recalls a previou
     Object.assign(data, preferencePatch(settings, 'frame'))
   }
   expect(readPreferences(data, 540).frame.w).toBe(0.7)
-  expect(preset(3, 540).frame.w).toBe(0.32)
+  expect(preset(3, 540).frame.w).toBe(0.3)
 })
+test('opacity defaults and resets to 80 percent while preserving saved values', () => {
+  expect(defaults(540).alpha).toBe(80)
+  expect(preferencePatch(defaults(540), 'reset').alpha).toBe(80)
+  expect(readPreferences({ alpha: 90 }, 540).alpha).toBe(90)
+})
+
 test('reset and independent writes leave the frame and mode intact', () => {
   const settings = defaults(540)
   settings.frame = { x: 0.3, y: 0.7, w: 0.4, h: 0.2 }
@@ -114,4 +128,31 @@ test('legacy mode overrides survive upgrades', () => {
   expect(
     readPreferences({ pos: 7, free: { x: 0, y: 0, w: 1, h: 1, flow: 'scroll' } }, 540).flow,
   ).toBe('scroll')
+})
+
+test('font levels scale with player height around 2.5 percent', () => {
+  expect(fontPixels(540, 5)).toBe(13.5)
+  expect(fontPixels(1080, 5)).toBe(27)
+  expect(fontPixels(1080, 0)).toBe(13.5)
+  expect(fontPixels(1080, 10)).toBe(40.5)
+})
+
+test('legacy font and density settings map to the nearest level', () => {
+  expect(readPreferences({ font: 15 }, 1080).fontLevel).toBe(6)
+  expect(readPreferences({ font: 11 }, 540).fontLevel).toBe(3)
+  expect(readPreferences({ fontPercent: 2.5 }, 540).fontLevel).toBe(5)
+  expect(readPreferences({ fontPercent: 4.1 }, 540).fontLevel).toBe(10)
+  expect(readPreferences({ fontScale: 75 }, 540).fontLevel).toBe(3)
+  for (const [sideDensity, densityLevel] of [
+    [0, 0],
+    [4, 5],
+    [5, 6],
+    [8, 10],
+  ])
+    expect(readPreferences({ sideDensity }, 540).densityLevel).toBe(densityLevel)
+})
+
+test('old popup limits have no effect on settings or reset', () => {
+  expect(readPreferences({ count: 1 }, 540)).not.toHaveProperty('count')
+  expect(preferencePatch(defaults(540), 'reset')).not.toHaveProperty('count')
 })

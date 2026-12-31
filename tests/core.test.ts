@@ -81,7 +81,7 @@ test('live bursts schedule each batch, preserve every row in order and rearm', (
   assert.deepEqual(q.take(2), [['new']])
 })
 
-test('fit ten short popups within the default lower frame without overlaps', () => {
+test('fit ten short popups within a 710 by 166 frame without overlaps', () => {
   let seed = 1234
   using random = vi.spyOn(Math, 'random')
   random.mockImplementation(() => {
@@ -99,11 +99,42 @@ test('fit ten short popups within the default lower frame without overlaps', () 
   }
 })
 
+test('busy popups rarely share an exact baseline with a neighbor', () => {
+  let seed = 1234
+  using random = vi.spyOn(Math, 'random')
+  random.mockImplementation(() => (seed = (seed * 16807) % 2147483647) / 2147483647)
+  const occupied: NonNullable<ReturnType<typeof place>>[] = []
+  let aligned = 0
+  for (let i = 0; i < 200; i++) {
+    let point = place(710, 166, 120, 32, occupied)
+    while (!point && occupied.length) {
+      occupied.shift()
+      point = place(710, 166, 120, 32, occupied)
+    }
+    assert.ok(point)
+    const { x, y } = point
+    assert.ok(y >= 0 && y + 32 <= 166)
+    if (occupied.some((o) => Math.abs(o.x - x) < 220 && o.y === y)) aligned++
+    for (const o of occupied) assert.ok(Math.abs(o.x - x) >= 128 || Math.abs(o.y - y) >= 37)
+    occupied.push(point)
+  }
+  assert.ok(aligned < 20, `aligned neighbors: ${aligned}`)
+})
+
+test('edge snaps center the frame along the long axis', () => {
+  for (const id of [1, 3, 5, 7] as const) {
+    const { w, h, left, top } = geometry(preset(id, 540).frame, 960, 540)
+    if (id === 1 || id === 7) assert.deepEqual([left, w], [96, 768])
+    else assert.deepEqual([top, h, w], [67.5, 405, 288])
+  }
+})
+
 test('both side frames expand to within 12px of the player edges', () => {
   for (const id of [3, 5] as const) {
     for (const height of [225, 540, 572, 1080]) {
       const initial = geometry(preset(id, height).frame, 1017, height)
-      const full = geometry(transformFrame(initial, 0, height, { top: false }), 1017, height)
+      const raised = geometry(transformFrame(initial, 0, -height, { top: true }), 1017, height)
+      const full = geometry(transformFrame(raised, 0, height, { top: false }), 1017, height)
       assert.ok(Math.abs(full.top - 12) < 0.001)
       assert.ok(Math.abs(height - full.top - full.h - 12) < 0.001)
     }
@@ -111,10 +142,10 @@ test('both side frames expand to within 12px of the player edges', () => {
 })
 
 test('scrolling fills all complete rows regardless of popup settings', () => {
-  assert.equal(rowMetrics(516, 15, 'scroll', 4).capacity, 13)
-  assert.equal(rowMetrics(1056, 15, 'scroll', 4).capacity, 27)
-  assert.equal(rowMetrics(75, 15, 'scroll', 4).capacity, 2)
-  assert.equal(rowMetrics(74, 15, 'scroll', 4).capacity, 1)
+  assert.equal(rowMetrics(516, 15, 'scroll', 5).capacity, 13)
+  assert.equal(rowMetrics(1056, 15, 'scroll', 5).capacity, 27)
+  assert.equal(rowMetrics(75, 15, 'scroll', 5).capacity, 2)
+  assert.equal(rowMetrics(74, 15, 'scroll', 5).capacity, 1)
 })
 
 test('popup positions vary vertically even within the same row height', () => {
@@ -131,14 +162,13 @@ test('popup positions vary vertically even within the same row height', () => {
   }
 })
 
-test('default scroll rows are one spacing level tighter at every edge', () => {
-  for (const id of [0, 2, 3, 5, 6, 8] as const) {
-    assert.deepEqual(rowMetrics(516, 15, isPopup(id) ? 'popup' : 'scroll', 5), {
-      padding: 4,
-      step: 36,
-      capacity: 14,
-    })
-  }
+test('default scroll density centers the slider without changing popup padding', () => {
+  assert.deepEqual(rowMetrics(516, 15, 'scroll', 5), {
+    padding: 5,
+    step: 39,
+    capacity: 13,
+  })
+  assert.equal(rowMetrics(516, 15, 'popup', 5).padding, 4)
 })
 
 test('all scroll positions share density while popups keep their own layout', () => {
@@ -148,12 +178,12 @@ test('all scroll positions share density while popups keep their own layout', ()
       step: 51,
       capacity: 10,
     })
-    assert.deepEqual(rowMetrics(516, 15, isPopup(id) ? 'popup' : 'scroll', 4), {
+    assert.deepEqual(rowMetrics(516, 15, isPopup(id) ? 'popup' : 'scroll', 5), {
       padding: 5,
       step: 39,
       capacity: 13,
     })
-    assert.deepEqual(rowMetrics(516, 15, isPopup(id) ? 'popup' : 'scroll', 8), {
+    assert.deepEqual(rowMetrics(516, 15, isPopup(id) ? 'popup' : 'scroll', 10), {
       padding: 1,
       step: 27,
       capacity: 19,
@@ -161,7 +191,7 @@ test('all scroll positions share density while popups keep their own layout', ()
   }
   for (const id of [1, 7] as const)
     assert.deepEqual(
-      rowMetrics(516, 15, isPopup(id) ? 'popup' : 'scroll', 8),
+      rowMetrics(516, 15, isPopup(id) ? 'popup' : 'scroll', 10),
       rowMetrics(516, 15, isPopup(id) ? 'popup' : 'scroll', 0),
     )
 })
@@ -186,7 +216,11 @@ test('the minimum frame fits at every anchor on short players', () => {
   }
 })
 
-test('legacy popup defaults apply at top and bottom center', () => {
+test('top and bottom popup snaps use a quarter of the player height', () => {
+  for (const id of [1, 7] as const) {
+    for (const height of [540, 1080])
+      assert.equal(geometry(preset(id, height).frame, 960, height).h, height / 4)
+  }
   assert.deepEqual(anchors.map(({ id }) => id).filter(isPopup), [1, 7])
 })
 

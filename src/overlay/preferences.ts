@@ -1,21 +1,39 @@
-import { maxVisible } from '../comments/limits'
 import { standard, decodeDesign, type Design } from './design'
-import {
-  anchors,
-  preset,
-  relativeHeight,
-  standardDensity,
-  maxDensity,
-  type Layout,
-  type Frame,
-} from './layout'
+import { anchors, preset, relativeHeight, maxLevel, type Layout, type Frame } from './layout'
+
+const defaultLevel = maxLevel / 2
+const baseFontRatio = 0.025
+export function fontPixels(height: number, level: number) {
+  return height * baseFontRatio * (0.5 + level / maxLevel)
+}
+
+function validLevel(value: unknown, max = maxLevel): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= max
+}
+
+function readFontLevel({ fontLevel, fontScale, fontPercent, font }: Record<string, unknown>) {
+  if (fontLevel !== undefined) return validLevel(fontLevel) ? fontLevel : defaultLevel
+  if (typeof fontScale === 'number' && fontScale >= 50 && fontScale <= 150 && fontScale % 5 === 0)
+    return Math.round((fontScale - 50) / 10)
+  // Earlier versions stored a percentage of player height or pixels at 540p.
+  let ratio: number
+  if (
+    typeof fontPercent === 'number' &&
+    fontPercent >= 2 &&
+    fontPercent <= 4.1 &&
+    Number.isInteger(fontPercent * 10)
+  )
+    ratio = fontPercent / 100
+  else if (typeof font === 'number' && Number.isInteger(font) && font >= 11 && font <= 22)
+    ratio = font / 540
+  else return defaultLevel
+  return Math.min(maxLevel, Math.round((ratio / baseFontRatio - 0.5) * maxLevel))
+}
 
 export interface Settings extends Layout {
   design: Design
-  count: number
-  // Keep the original storage key for the density shared by all scroll positions.
-  sideDensity: number
-  font: number
+  densityLevel: number
+  fontLevel: number
   alpha: number
 }
 export interface Preferences {
@@ -26,10 +44,9 @@ export function defaults(height: number): Settings {
   return {
     design: { ...standard },
     ...preset(7, height),
-    count: 10,
-    sideDensity: standardDensity,
-    font: 15,
-    alpha: 90,
+    densityLevel: defaultLevel,
+    fontLevel: defaultLevel,
+    alpha: 80,
   }
 }
 
@@ -69,25 +86,18 @@ export function decodeSettings(raw: unknown, height: number): Settings {
   if (!isRecord(raw)) return settings
   Object.assign(settings, readLayout(raw, height))
   settings.design = decodeDesign(raw.design)
-  const { count, font, alpha, sideDensity } = raw
-  if (
-    typeof sideDensity === 'number' &&
-    Number.isInteger(sideDensity) &&
-    sideDensity >= 0 &&
-    sideDensity <= maxDensity
-  )
-    settings.sideDensity = sideDensity
-  if (typeof count === 'number' && Number.isInteger(count) && count >= 1 && count <= maxVisible)
-    settings.count = count
-  if (typeof font === 'number' && Number.isInteger(font) && font >= 11 && font <= 22)
-    settings.font = font
+  const { alpha, densityLevel, sideDensity } = raw
+  if (validLevel(densityLevel)) settings.densityLevel = densityLevel
+  else if (densityLevel === undefined && validLevel(sideDensity, 8))
+    settings.densityLevel = Math.round((sideDensity / 8) * maxLevel)
+  settings.fontLevel = readFontLevel(raw)
   if (typeof alpha === 'number' && Number.isInteger(alpha) && alpha >= 25 && alpha <= 100)
     settings.alpha = alpha
   return settings
 }
 
 type PreferenceField = keyof Settings | keyof Design | 'reset' | 'layout'
-const basicFields = ['font', 'alpha', 'count', 'sideDensity'] as const
+const basicFields = ['fontLevel', 'alpha', 'densityLevel'] as const
 const designFields = Object.keys(standard) as (keyof Design)[]
 
 export function readPreferences(data: Record<string, unknown>, height: number): Settings {

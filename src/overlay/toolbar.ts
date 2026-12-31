@@ -6,51 +6,44 @@ export function bindToolbar(player: Element, { $ }: View, changeEnabled: () => v
   const box = $('#box')
   const toolbar = $('#toolbar'),
     enable = $('#hide'),
-    fold = $('#fold'),
+    layout = $('#layout'),
+    done = $('#done'),
     toggle = $('#toggle'),
     panel = $('section')
   function hideIdle() {
-    if (fold.hidden) toolbar.classList.add('idle')
+    if (done.hidden) toolbar.classList.add('idle')
   }
   function reveal() {
     toolbar.classList.remove('idle')
     clearTimeout(hideTimer)
-    if (fold.hidden) hideTimer = window.setTimeout(hideIdle, 500)
+    if (done.hidden) hideTimer = window.setTimeout(hideIdle, 500)
   }
   player.addEventListener('pointermove', reveal)
   player.addEventListener('pointerleave', hideIdle)
   reveal()
-  function showPanel(open: boolean) {
-    panel.hidden = !open
-    fold.setAttribute('aria-expanded', String(open))
-    fold.title = open ? i18n.t('collapse') : i18n.t('expand')
-    fold.setAttribute('aria-label', fold.title)
-  }
-  fold.onclick = () => showPanel(Boolean(panel.hidden))
-  const toggleSettings = () => {
-    const editing = Boolean(fold.hidden)
-    enable.hidden = editing
-    $('#modes').hidden = !editing
-    fold.hidden = !editing
-    showPanel(editing)
-    box.classList.toggle('edit', editing)
-    toggle.setAttribute('aria-expanded', String(editing))
-    toggle.querySelector('span')!.textContent = editing ? i18n.t('done') : i18n.t('settings')
+  function show(tool: 'layout' | 'settings' | null) {
+    const idle = tool === null
+    enable.hidden = layout.hidden = toggle.hidden = !idle
+    done.hidden = idle
+    panel.hidden = $('#modes').hidden = tool !== 'settings'
+    box.classList.toggle('edit', tool === 'layout')
     reveal()
   }
-  toggle.onclick = toggleSettings
+  layout.onclick = () => show('layout')
+  toggle.onclick = () => show('settings')
+  done.onclick = () => show(null)
   const closeOnEscape = (event: KeyboardEvent) => {
-    if (fold.hidden || event.key !== 'Escape') return
+    if (done.hidden || event.key !== 'Escape') return
     event.preventDefault()
     event.stopPropagation()
-    toggleSettings()
+    show(null)
   }
   document.addEventListener('keydown', closeOnEscape, true)
   enable.onclick = changeEnabled
 
   return {
     updateTitle(title: string | undefined) {
-      toggle.title = i18n.t('hint', [title ?? i18n.t('disabled')])
+      layout.title = i18n.t('hint', [title ?? i18n.t('disabled')])
     },
     render(enabled: boolean) {
       enable.setAttribute('aria-pressed', String(enabled))

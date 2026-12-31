@@ -41,8 +41,8 @@ export function preset(id: Position, height: number): Layout {
   const frame = {
     x: (id % 3) / 2,
     y: Math.floor(id / 3) / 2,
-    w: popup ? 1 : side ? 0.32 : 0.36,
-    h: side ? 1 : relativeHeight(popup ? 0.34 : 0.39, height),
+    w: popup ? 0.8 : side ? 0.3 : 0.36,
+    h: popup ? 0.25 : side ? 0.75 : relativeHeight(0.39, height),
   }
   return { frame, flow: popup ? 'popup' : 'scroll' }
 }
@@ -89,12 +89,10 @@ export function transformFrame(g: Geometry, dx: number, dy: number, grip: Grip |
     h: h === g.h ? g.frame.h : h === H - 24 ? 1 : h / H,
   }
 }
-export const standardDensity = 5
-export const maxDensity = 8
+export const maxLevel = 10
 
 export function rowMetrics(height: number, font: number, flow: Flow, scrollDensity: number) {
-  const density = flow === 'popup' ? standardDensity : scrollDensity
-  const padding = 1 + maxDensity - density
+  const padding = flow === 'popup' ? 4 : 9 - (8 * scrollDensity) / maxLevel
   const gap = padding + 2
   const step = Math.ceil(font * 1.45) + 2 * padding + gap
   // The last row needs only the bottom inset, not another gap.
@@ -134,7 +132,39 @@ export function place(W: number, H: number, w: number, h: number, occupied: Rect
       const offset = Math.floor(Math.random() * (max - min - stride + 1))
       x = Math.random() < 0.5 ? min + offset : max - offset
     }
-    return { x, y, w, h }
+    return { x, y: staggerY(H, { x, y, w, h }, occupied), w, h }
   }
   return null
+}
+
+function staggerY(H: number, { x, y, w, h }: Rect, occupied: Rect[]) {
+  // A probe on a gap boundary tells us where a popup fits. Use the
+  // full vertical clearance at this x instead of snapping to that boundary.
+  let top = 0
+  let bottom = H - h
+  for (const o of occupied) {
+    if (x + w + 8 <= o.x || o.x + o.w + 8 <= x) continue
+    if (o.y < y) top = Math.max(top, o.y + o.h + 5)
+    else bottom = Math.min(bottom, o.y - h - 5)
+  }
+  // Stagger nearby messages when space permits.
+  if (top === bottom) return top
+  const reach = h * 3
+  const target = h / 3
+  let best = y
+  let clearance = -1
+  for (let i = 0; i < 4; i++) {
+    const candidate = top + Math.floor(Math.random() * (bottom - top + 1))
+    let distance = target
+    for (const o of occupied) {
+      if (x + w + reach < o.x || o.x + o.w + reach < x) continue
+      distance = Math.min(distance, Math.abs(candidate - o.y))
+    }
+    if (distance > clearance) {
+      best = candidate
+      clearance = distance
+    }
+    if (distance >= target) break
+  }
+  return best
 }
