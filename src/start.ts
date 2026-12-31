@@ -13,7 +13,8 @@ function elementAdded(records: MutationRecord[], selector: string) {
 }
 
 export async function start(ctx: ContentScriptContext, site: Site) {
-  const preferences = await loadSettings()
+  const initPreferences = await loadSettings()
+  let preferences: ReturnType<typeof initPreferences> | undefined
   if (ctx.isInvalid) return
   let active: ReturnType<typeof mount> | undefined
   let key: string | undefined
@@ -52,13 +53,14 @@ export async function start(ctx: ContentScriptContext, site: Site) {
     if ((active?.host.parentNode ?? null) === player) return
     active?.dispose()
     active = undefined
-    if (player)
-      active = mount(
-        player,
-        () => reader,
-        preferences,
-        () => setEnabled(!reader),
-      )
+    if (!player) return
+    preferences ??= initPreferences(player.clientHeight)
+    active = mount(
+      player,
+      () => reader,
+      preferences,
+      () => setEnabled(!reader),
+    )
   }
   const lifecycle = new MutationObserver((records) => {
     if (

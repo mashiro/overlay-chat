@@ -39,7 +39,10 @@ export function bindControls(view: View, preferences: Preferences, draw: () => v
     feed.style.opacity = String(settings.alpha / 100)
   }
   $('#reset').onclick = () => {
-    Object.assign(settings, defaults(settings.pos), { free: settings.free, flow: settings.flow })
+    Object.assign(settings, defaults(view.host.clientHeight), {
+      frame: settings.frame,
+      flow: settings.flow,
+    })
     draw()
     save('reset')
   }

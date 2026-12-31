@@ -1,5 +1,6 @@
-export type Size = [number, number]
 export type Geometry = ReturnType<typeof geometry>
+// x and y are fractions of available travel. Width and height are fractions of the player.
+export type Frame = Rect
 interface Rect {
   x: number
   y: number
@@ -26,46 +27,49 @@ export const anchors = positions.map((id) => ({
 }))
 
 export const isPopup = (id: Position) => id === 1 || id === 7
-export const sizeKey = (id: Position) => (isPopup(id) ? 7 : id)
-export const isSide = (id: Position) => id === 3 || id === 5
-
-function defaultSize(id: Position): Size {
-  if (isPopup(id)) return [1, 0.34]
-  if (isSide(id)) return [0.32, 1]
-  return [0.36, 0.39]
-}
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v))
 export type Flow = 'popup' | 'scroll'
-export const defaultFlow = (id: Position): Flow => (isPopup(id) ? 'popup' : 'scroll')
-export type FreeFrame = Rect
+export interface Layout {
+  frame: Frame
+  flow: Flow
+}
+
+// Convert the original preset proportions to fractions of the whole player.
+export function preset(id: Position, height: number): Layout {
+  const popup = isPopup(id)
+  const side = id === 3 || id === 5
+  const frame = {
+    x: (id % 3) / 2,
+    y: Math.floor(id / 3) / 2,
+    w: popup ? 1 : side ? 0.32 : 0.36,
+    h: side ? 1 : relativeHeight(popup ? 0.34 : 0.39, height),
+  }
+  return { frame, flow: popup ? 'popup' : 'scroll' }
+}
+export function relativeHeight(fraction: number, height: number) {
+  return (fraction * Math.max(78, height - 52)) / Math.max(78, height)
+}
 export function nearest(x: number, y: number, W: number, H: number) {
   return anchors.find((a) => Math.hypot(x - a.x * W, y - a.y * H) <= 24)?.id
 }
 
 // Store position as a fraction of available travel so both edges survive player resizing.
-export function freeGeometry(frame: FreeFrame, W: number, H: number) {
+export function geometry(frame: Frame, W: number, H: number) {
   const w = clamp(frame.w * W, 115, W - 24),
     h = clamp(frame.h * H, 54, H - 24)
   return {
+    frame,
     W,
     H,
     w,
     h,
     left: 12 + frame.x * (W - 24 - w),
     top: 12 + frame.y * (H - 24 - h),
-    x: 0,
-    y: 0,
   }
 }
 export type Grip = { left: boolean; top?: boolean } | { left?: boolean; top: boolean }
-export function freeFrame(
-  g: Geometry,
-  H: number,
-  dx: number,
-  dy: number,
-  grip: Grip | null,
-): FreeFrame {
-  const { W, left, top } = g
+export function transformFrame(g: Geometry, dx: number, dy: number, grip: Grip | null): Frame {
+  const { W, H, left, top } = g
   const w =
     grip?.left !== undefined
       ? clamp(g.w + (grip.left ? -dx : dx), 115, grip.left ? left + g.w - 12 : W - left - 12)
@@ -81,42 +85,9 @@ export function freeFrame(
   return {
     x: fraction(x, W - 24 - w),
     y: fraction(y, H - 24 - h),
-    w: w === W - 24 ? 1 : w / W,
-    h: h === H - 24 ? 1 : h / H,
+    w: w === g.w ? g.frame.w : w === W - 24 ? 1 : w / W,
+    h: h === g.h ? g.frame.h : h === H - 24 ? 1 : h / H,
   }
-}
-export function geometry(id: Position, W: number, height: number, size?: Size) {
-  // Side frames resize around the true player center. Keep top/bottom saved proportions.
-  const H = isSide(id) ? height : Math.max(78, height - 52),
-    x = id % 3,
-    y = Math.floor(id / 3)
-  const [a, b] = size ?? defaultSize(id)
-  const w = clamp(a * W, 115, W - 24),
-    h = clamp(b * H, 54, H - 24)
-  return {
-    x,
-    y,
-    w,
-    h,
-    W,
-    H,
-    left: 12 + ((W - 24 - w) * x) / 2,
-    top: y === 2 ? height - 12 - h : 12 + ((H - 24 - h) * y) / 2,
-  }
-}
-function resizeFactor(axis: number, opposite: boolean) {
-  if (axis === 1) return opposite ? -2 : 2
-  return axis === 2 ? -1 : 1
-}
-export function resize(
-  { x, y, w, h, W, H }: Geometry,
-  dx: number,
-  dy: number,
-  opposite = false,
-): Size {
-  const width = clamp(w + dx * resizeFactor(x, opposite), 115, W - 24)
-  const height = clamp(h + dy * resizeFactor(y, opposite), 54, H - 24)
-  return [width === W - 24 ? 1 : width / W, height === H - 24 ? 1 : height / H]
 }
 export const standardDensity = 5
 export const maxDensity = 8

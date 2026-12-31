@@ -27,7 +27,7 @@ export function createFeed(
     motion?.cancel()
     const changedMode = feed.classList.contains('pop') !== popup
     feed.classList.toggle('pop', popup)
-    feed.classList.toggle('right', settings.free ? settings.free.x > 0.5 : settings.pos % 3 === 2)
+    feed.classList.toggle('right', settings.frame.x > 0.5)
     feed.style.fontSize = settings.font + 'px'
     const metrics = rowMetrics(
       feed.clientHeight,

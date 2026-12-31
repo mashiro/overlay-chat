@@ -3,27 +3,25 @@ import assert from 'node:assert/strict'
 import {
   anchors,
   nearest,
-  freeFrame,
-  freeGeometry,
+  transformFrame,
+  preset,
   geometry,
-  resize,
   place,
   isPopup,
   rowMetrics,
 } from '../src/overlay/layout'
 import { inbox } from '../src/comments/inbox'
-test('only perimeter targets; resizing keeps the anchored edge or center', () => {
+test('each perimeter target supplies a fresh frame and default mode', () => {
   assert.deepEqual(
     anchors.map((a) => a.id),
     [0, 1, 2, 3, 5, 6, 7, 8],
   )
   for (const { id, x, y } of anchors) {
     assert.equal(nearest(x * 960, y * 540, 960, 540), id)
-    const g = geometry(id, 960, 540, [0.5, 0.5])
-    const b = geometry(id, 960, 540, resize(g, 20, 10))
-    assert.equal(g.left + (g.w * g.x) / 2, b.left + (b.w * g.x) / 2)
-    assert.equal(g.top + (g.h * g.y) / 2, b.top + (b.h * g.y) / 2)
-    assert.ok(b.w !== g.w && b.h !== g.h)
+    const { frame, flow } = preset(id, 540)
+    assert.equal(flow, id === 1 || id === 7 ? 'popup' : 'scroll')
+    assert.equal(frame.x, (id % 3) / 2)
+    assert.equal(frame.y, Math.floor(id / 3) / 2)
   }
 })
 test('never overlap or exceed the frame', () => {
@@ -56,8 +54,8 @@ test('messages without IDs remain independent', () => {
 test('bottom anchors keep a 12px inset from the actual player edge', () => {
   for (const id of [6, 7, 8] as const) {
     for (const height of [225, 540, 572, 1080]) {
-      const initial = geometry(id, 1017, height)
-      const resized = geometry(id, 1017, height, resize(initial, -20, -45))
+      const initial = geometry(preset(id, height).frame, 1017, height)
+      const resized = geometry(transformFrame(initial, -20, -45, { top: true }), 1017, height)
       for (const frame of [initial, resized]) {
         assert.ok(
           Math.abs(height - frame.top - frame.h - 12) < 0.001,
@@ -104,8 +102,8 @@ test('fit ten short popups within the default lower frame without overlaps', () 
 test('both side frames expand to within 12px of the player edges', () => {
   for (const id of [3, 5] as const) {
     for (const height of [225, 540, 572, 1080]) {
-      const initial = geometry(id, 1017, height)
-      const full = geometry(id, 1017, height, resize(initial, 0, height))
+      const initial = geometry(preset(id, height).frame, 1017, height)
+      const full = geometry(transformFrame(initial, 0, height, { top: false }), 1017, height)
       assert.ok(Math.abs(full.top - 12) < 0.001)
       assert.ok(Math.abs(height - full.top - full.h - 12) < 0.001)
     }
@@ -168,35 +166,21 @@ test('all scroll positions share density while popups keep their own layout', ()
     )
 })
 
-test('edge centers span their respective edges and both handles mirror along the centered axis', () => {
+test('a snapped frame resizes like any other frame without mirroring', () => {
   for (const id of [1, 3, 5, 7] as const) {
-    const g = geometry(id, 960, 540)
-    const side = id === 3 || id === 5
-    if (side) {
-      assert.equal(g.top, 12)
-      assert.equal(g.h, 516)
-      assert.equal(g.w, 960 * 0.32)
-    } else {
-      assert.equal(g.left, 12)
-      assert.equal(g.w, 936)
-    }
-    const dx = id === 5 ? 40 : -40
-    const a = resize(g, dx, 20)
-    const b = resize(g, g.x === 1 ? -dx : dx, g.y === 1 ? -20 : 20, true)
-    assert.deepEqual(a, b)
-    assert.ok(a[0] < 0.95)
-    assert.equal(geometry(id, 960, 540, [0.5, 0.4]).w, 480)
-    const full = resize(g, 0, 10)
-    const larger = geometry(id, 1440, 810, full)
-    if (side) assert.equal(larger.h, 786)
-    else assert.equal(larger.w, 1416)
+    const g = geometry(preset(id, 540).frame, 960, 540)
+    const resized = geometry(transformFrame(g, 30, 20, { left: true, top: true }), 960, 540)
+    assert.ok(Math.abs(resized.w - g.w + 30) < 0.001)
+    assert.ok(Math.abs(resized.h - g.h + 20) < 0.001)
+    assert.ok(Math.abs(resized.left - g.left - 30) < 0.001)
+    assert.ok(Math.abs(resized.top - g.top - 20) < 0.001)
   }
 })
 
 test('the minimum frame fits at every anchor on short players', () => {
   for (const { id } of anchors) {
     for (const height of [90, 124, 141]) {
-      const g = geometry(id, 220, height)
+      const g = geometry(preset(id, height).frame, 220, height)
       assert.ok(g.h >= 54 && g.top >= 12 && g.top + g.h <= height - 12)
     }
   }
@@ -231,23 +215,23 @@ test('snap only near a target, measured in player pixels', () => {
 })
 
 test('free frames stay inside the player across moves and resizing', () => {
-  const start = geometry(1, 960, 540, [0.5, 0.3])
-  const free = freeFrame(start, 540, -999, 999, null)
-  const g = freeGeometry(free, 640, 360)
+  const start = geometry({ x: 0.5, y: 0, w: 0.5, h: 0.3 }, 960, 540)
+  const free = transformFrame(start, -999, 999, null)
+  const g = geometry(free, 640, 360)
   assert.equal(g.left, 12)
   assert.equal(g.top + g.h, 348)
-  const smaller = freeGeometry(freeFrame(g, 360, 20, 10, { left: true, top: true }), 640, 360)
+  const smaller = geometry(transformFrame(g, 20, 10, { left: true, top: true }), 640, 360)
   assert.equal(smaller.left, 32)
   assert.equal(smaller.top + smaller.h, 348)
   assert.equal(smaller.left + smaller.w, g.left + g.w)
 })
 
 test('each free corner resizes around its diagonal opposite', () => {
-  const g = geometry(8, 960, 540)
+  const g = geometry(preset(8, 540).frame, 960, 540)
   for (const left of [true, false])
     for (const top of [true, false]) {
-      const result = freeGeometry(
-        freeFrame(g, 540, left ? 20 : -20, top ? 10 : -10, { left, top }),
+      const result = geometry(
+        transformFrame(g, left ? 20 : -20, top ? 10 : -10, { left, top }),
         960,
         540,
       )
@@ -259,16 +243,16 @@ test('each free corner resizes around its diagonal opposite', () => {
 })
 
 test('edge grips change one dimension and keep the opposite edge fixed', () => {
-  const g = freeGeometry({ x: 0.5, y: 0.5, w: 0.5, h: 0.5 }, 960, 540)
+  const g = geometry({ x: 0.5, y: 0.5, w: 0.5, h: 0.5 }, 960, 540)
   for (const left of [true, false]) {
-    const a = freeGeometry(freeFrame(g, 540, 20, 10, { left }), 960, 540)
+    const a = geometry(transformFrame(g, 20, 10, { left }), 960, 540)
     assert.equal(a.top, g.top)
     assert.equal(a.h, g.h)
     assert.ok(Math.abs(a.w - (g.w + (left ? -20 : 20))) < 0.001)
     assert.ok(Math.abs(a.left - (g.left + (left ? 20 : 0))) < 0.001)
   }
   for (const top of [true, false]) {
-    const b = freeGeometry(freeFrame(g, 540, 20, 10, { top }), 960, 540)
+    const b = geometry(transformFrame(g, 20, 10, { top }), 960, 540)
     assert.equal(b.left, g.left)
     assert.equal(b.w, g.w)
     assert.ok(Math.abs(b.h - (g.h + (top ? -10 : 10))) < 0.001)
@@ -277,7 +261,16 @@ test('edge grips change one dimension and keep the opposite edge fixed', () => {
 })
 
 test('top and bottom use the same default size', () => {
-  const top = geometry(1, 960, 540),
-    bottom = geometry(7, 960, 540)
+  const top = geometry(preset(1, 540).frame, 960, 540),
+    bottom = geometry(preset(7, 540).frame, 960, 540)
   assert.deepEqual([top.w, top.h], [bottom.w, bottom.h])
+})
+
+test('moving a clamped frame preserves its dimensions when the player grows', () => {
+  const frame = { x: 0.2, y: 0.3, w: 0.25, h: 0.2 }
+  const g = geometry(frame, 240, 180)
+  const moved = transformFrame(g, 20, 10, null)
+  assert.equal(moved.w, frame.w)
+  assert.equal(moved.h, frame.h)
+  assert.equal(transformFrame(g, 20, 0, { left: false }).h, frame.h)
 })
