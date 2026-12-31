@@ -833,7 +833,10 @@ async function run() {
     )
     await messages.filter({ hasText: 'Newest' }).waitFor()
     assert.equal(await messages.count(), 18)
-    assert.equal(await messages.first().innerText(), 'B82')
+    assert.deepEqual(await messages.allTextContents(), [
+      ...Array.from({ length: 17 }, (_, i) => 'B' + (83 + i)),
+      'Newest',
+    ])
     await density.press('End')
     await page.reload()
     await page.waitForSelector('#box')
