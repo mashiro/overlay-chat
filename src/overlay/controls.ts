@@ -14,7 +14,18 @@ export function bindControls(view: View, preferences: Preferences, draw: () => v
   $<HTMLInputElement>('#sideDensity').max = String(layout.maxDensity)
   $<HTMLInputElement>('#count').max = String(maxVisible)
   const feed = $('#feed')
+  const modes = ['popup', 'scroll'] as const
+  for (const mode of modes) {
+    $('#' + mode).onclick = () => {
+      if (settings.flow === mode) return
+      settings.flow = mode
+      draw()
+      save('flow')
+    }
+  }
   function renderSettings() {
+    for (const mode of modes)
+      $('#' + mode).setAttribute('aria-pressed', String(settings.flow === mode))
     renderDesign()
     for (const id of fields) {
       const input = $<HTMLInputElement>('#' + id)
@@ -22,13 +33,13 @@ export function bindControls(view: View, preferences: Preferences, draw: () => v
       input.nextElementSibling!.textContent =
         id === 'count' ? i18n.t('count', [String(settings.count)]) : settings[id] + units[id]
     }
-    const popup = layout.isPopup(settings.pos)
+    const popup = settings.flow === 'popup'
     $('#side-density').hidden = popup
     $('#popup-count').hidden = !popup
     feed.style.opacity = String(settings.alpha / 100)
   }
   $('#reset').onclick = () => {
-    Object.assign(settings, defaults(settings.pos))
+    Object.assign(settings, defaults(settings.pos), { free: settings.free, flow: settings.flow })
     draw()
     save('reset')
   }

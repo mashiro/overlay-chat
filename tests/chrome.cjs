@@ -371,9 +371,15 @@ async function run() {
     })
     await page.locator('quiet-overlay #count').press('End')
     const fold = page.locator('quiet-overlay #fold')
+    const scroll = page.locator('quiet-overlay #scroll')
+    const popup = page.locator('quiet-overlay #popup')
+    assert.equal(await popup.getAttribute('aria-pressed'), 'true')
+    await scroll.click()
+    assert.ok(await density.isVisible())
+    assert.equal(await fold.getAttribute('aria-expanded'), 'true')
     await fold.click()
     assert.equal(await page.locator('quiet-overlay section').isHidden(), true)
-    await page.locator('#handle').click({ trial: true })
+    await page.locator('#top-left').click({ trial: true })
     await player.evaluate((el) => {
       el.style.width = '960px'
     })
@@ -392,10 +398,20 @@ async function run() {
         8 + 540 * (0.14 + 0.34 * Math.floor(id / 3)),
       )
       assert.equal(await box.getAttribute('data-position'), String(id))
-      assert.equal(await density.evaluate((el) => el.closest('label').hidden), id === 1 || id === 7)
-      const other = page.locator('quiet-overlay #opposite')
+      const popupDefault = id === 1 || id === 7
+      assert.equal(await (popupDefault ? popup : scroll).getAttribute('aria-pressed'), 'true')
+      assert.equal(await density.evaluate((el) => el.closest('label').hidden), popupDefault)
+      const grips = page.locator('quiet-overlay .grip:visible')
+      assert.equal(await grips.count(), 8)
+      const frameRect = await box.boundingBox()
+      const upper = await page.locator('#top-right').boundingBox()
+      assert.ok(Math.abs(upper.y + 13 - frameRect.y - 3) < 1)
+      assert.ok(Math.abs(upper.x + 13 - frameRect.x - frameRect.width + 3) < 1)
+      const other = page.locator(
+        { 1: '#bottom-left', 3: '#top-right', 5: '#top-left', 7: '#top-left' }[id] ?? '#top-left',
+      )
       const middle = [1, 3, 5, 7].includes(id)
-      assert.equal(await other.isVisible(), middle)
+
       if (middle) {
         const full = await box.boundingBox()
         const grip = await other.boundingBox()
@@ -410,9 +426,12 @@ async function run() {
         assert.ok(Math.abs(smaller.width - full.width + (horizontal ? 64 : 32)) < 1)
         if (horizontal) assert.equal(smaller.x, full.x + 32)
         else assert.equal(smaller.height, full.height - 40)
-        const primary = await page.locator('#handle').boundingBox()
+        const primaryGrip = page.locator(
+          id === 5 ? '#bottom-left' : id === 7 ? '#top-right' : '#bottom-right',
+        )
+        const primary = await primaryGrip.boundingBox()
         await drag(
-          page.locator('#handle'),
+          primaryGrip,
           primary.x + 13 + (id === 5 ? -40 : 40),
           primary.y + 13 + (horizontal ? 0 : 20),
         )
@@ -426,6 +445,36 @@ async function run() {
         assert.ok(Math.abs(frame.y + frame.height - area.y - area.height - 12) < 1)
       }
     }
+    await page.keyboard.down('Alt')
+    await drag(box, 488, 451)
+    await page.keyboard.up('Alt')
+    assert.equal(await box.getAttribute('data-position'), 'free')
+    assert.ok(await density.evaluate((el) => !el.closest('label').hidden))
+    await drag(box, 430, 250)
+    assert.equal(await box.getAttribute('data-position'), 'free')
+    const moved = await box.boundingBox()
+    assert.ok(Math.abs(moved.x + moved.width / 2 - 430) < 1)
+    assert.ok(Math.abs(moved.y + moved.height / 2 - 250) < 1)
+    await drag(
+      page.locator('#bottom-right'),
+      moved.x + moved.width + 20,
+      moved.y + moved.height + 20,
+    )
+    const resized = await box.boundingBox()
+    const edge = await page.locator('#right').boundingBox()
+    await drag(page.locator('#right'), edge.x + 33, edge.y + 28)
+    const custom = await box.boundingBox()
+    assert.equal(custom.height, resized.height)
+    assert.equal(custom.width, resized.width + 20)
+    assert.ok(custom.width > moved.width && custom.height > moved.height)
+    const restoredPage = await context.newPage()
+    await restoredPage.goto('https://www.youtube.com/channel/live')
+    await restoredPage.waitForSelector('#box[data-position="free"]', { timeout: 5000 })
+    assert.deepEqual(await restoredPage.locator('#box').boundingBox(), custom)
+    await restoredPage.close()
+    await page.bringToFront()
+    await drag(box, 840, 450)
+    assert.equal(await box.getAttribute('data-position'), '8')
     await burst('youtube', 5, 5)
     const before = await box.boundingBox()
     await messages.nth(4).waitFor()
@@ -456,7 +505,7 @@ async function run() {
       items.map((el) => el.getBoundingClientRect().top),
     )
     assert.ok(tops[0] < tops[1] && tops[1] < tops[2])
-    await drag(page.locator('#handle'), before.x - 60, before.y - 30)
+    await drag(page.locator('#top-left'), before.x - 60, before.y - 30)
     const after = await box.boundingBox()
     assert.ok(
       after.width > before.width && Math.abs(before.x + before.width - after.x - after.width) < 1,
@@ -494,8 +543,9 @@ async function run() {
     await player.hover()
     await page.mouse.move(850, 60, { steps: 5 })
     await toggle.click()
-    await drag(box, 480, 475)
+    await drag(box, 488, 451)
     assert.equal(await box.getAttribute('data-position'), '7')
+    assert.equal(await popup.getAttribute('aria-pressed'), 'true')
     await page.goto('https://www.youtube.com/channel/live')
     await expectQuiet()
     await pauseVideo()
@@ -635,10 +685,12 @@ async function run() {
     assert.equal(await messages.first().innerText(), 'New Twitch!')
     await page.mouse.move(400, 250)
     await page.locator('#toggle').click()
+    assert.equal(await popup.getAttribute('aria-pressed'), 'true')
     await drag(box, 130, 270)
+    assert.equal(await scroll.getAttribute('aria-pressed'), 'true')
     assert.equal(await box.getAttribute('data-position'), '3')
     const side = await player.boundingBox()
-    await drag(page.locator('#handle'), 320, side.y + side.height - 1)
+    await drag(page.locator('#bottom-right'), 320, side.y + side.height - 1)
     const expanded = await box.boundingBox()
     assert.ok(Math.abs(side.y + side.height - expanded.y - expanded.height - 12) < 1)
     await burst('twitch', 100, 14)
@@ -688,7 +740,8 @@ async function run() {
     await page.reload()
     await page.waitForSelector('#box[data-position="3"]')
     assert.equal(await density.inputValue(), '8')
-    await page.mouse.move(430, 200)
+    await page.mouse.move(430, 200, { steps: 5 })
+    await page.mouse.move(850, 60, { steps: 5 })
     await toggle.click()
     await page.locator('quiet-overlay #reset').click()
     assert.equal(await density.inputValue(), '5')

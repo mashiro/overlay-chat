@@ -22,6 +22,7 @@
   "bold": "太字",
   "shadow": "文字の影",
   "count": "$1件",
+  "mode": "表示方式",
   "popup": "ポップアップ",
   "scroll": "スクロール",
   "collapse": "設定を畳む",

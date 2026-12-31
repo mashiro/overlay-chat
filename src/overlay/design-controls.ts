@@ -1,4 +1,3 @@
-import { isPopup } from './layout'
 import { i18n } from '#i18n'
 import { presets, resolveDesign, type Design } from './design'
 import type { Preferences } from './preferences'
@@ -42,7 +41,7 @@ export function bindDesign({ $ }: View, { settings, save }: Preferences, draw: (
     return { button, design }
   })
   function render() {
-    const design = resolveDesign(settings.design, isPopup(settings.pos))
+    const design = resolveDesign(settings.design, settings.flow === 'popup')
     paint(feed, design)
     paint(sample, design)
     sample.style.fontSize = settings.font + 'px'

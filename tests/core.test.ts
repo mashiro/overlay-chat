@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import {
   anchors,
   nearest,
+  freeFrame,
+  freeGeometry,
   geometry,
   resize,
   place,
@@ -16,7 +18,7 @@ test('only perimeter targets; resizing keeps the anchored edge or center', () =>
     [0, 1, 2, 3, 5, 6, 7, 8],
   )
   for (const { id, x, y } of anchors) {
-    assert.equal(nearest(x, y), id)
+    assert.equal(nearest(x * 960, y * 540, 960, 540), id)
     const g = geometry(id, 960, 540, [0.5, 0.5])
     const b = geometry(id, 960, 540, resize(g, 20, 10))
     assert.equal(g.left + (g.w * g.x) / 2, b.left + (b.w * g.x) / 2)
@@ -111,19 +113,19 @@ test('both side frames expand to within 12px of the player edges', () => {
 })
 
 test('scrolling fills all complete rows regardless of popup settings', () => {
-  assert.equal(rowMetrics(516, 15, 3, 4).capacity, 13)
-  assert.equal(rowMetrics(1056, 15, 3, 4).capacity, 27)
-  assert.equal(rowMetrics(75, 15, 3, 4).capacity, 2)
-  assert.equal(rowMetrics(74, 15, 3, 4).capacity, 1)
+  assert.equal(rowMetrics(516, 15, 'scroll', 4).capacity, 13)
+  assert.equal(rowMetrics(1056, 15, 'scroll', 4).capacity, 27)
+  assert.equal(rowMetrics(75, 15, 'scroll', 4).capacity, 2)
+  assert.equal(rowMetrics(74, 15, 'scroll', 4).capacity, 1)
 })
 
-test('bottom popup positions vary vertically even within the same row height', () => {
+test('popup positions vary vertically even within the same row height', () => {
   const random = vi.spyOn(Math, 'random')
   try {
     const levels = new Set<number>()
     for (let i = 0; i < 32; i++) {
       random.mockReturnValue((i + 0.5) / 32)
-      levels.add(place(710, 166, 120, 32, [], 7)?.y ?? -1)
+      levels.add(place(710, 166, 120, 32, [])?.y ?? -1)
     }
     assert.ok(levels.size >= 24)
   } finally {
@@ -133,18 +135,37 @@ test('bottom popup positions vary vertically even within the same row height', (
 
 test('default scroll rows are one spacing level tighter at every edge', () => {
   for (const id of [0, 2, 3, 5, 6, 8] as const) {
-    assert.deepEqual(rowMetrics(516, 15, id, 5), { padding: 4, step: 36, capacity: 14 })
+    assert.deepEqual(rowMetrics(516, 15, isPopup(id) ? 'popup' : 'scroll', 5), {
+      padding: 4,
+      step: 36,
+      capacity: 14,
+    })
   }
 })
 
 test('all scroll positions share density while popups keep their own layout', () => {
   for (const id of [0, 2, 3, 5, 6, 8] as const) {
-    assert.deepEqual(rowMetrics(516, 15, id, 0), { padding: 9, step: 51, capacity: 10 })
-    assert.deepEqual(rowMetrics(516, 15, id, 4), { padding: 5, step: 39, capacity: 13 })
-    assert.deepEqual(rowMetrics(516, 15, id, 8), { padding: 1, step: 27, capacity: 19 })
+    assert.deepEqual(rowMetrics(516, 15, isPopup(id) ? 'popup' : 'scroll', 0), {
+      padding: 9,
+      step: 51,
+      capacity: 10,
+    })
+    assert.deepEqual(rowMetrics(516, 15, isPopup(id) ? 'popup' : 'scroll', 4), {
+      padding: 5,
+      step: 39,
+      capacity: 13,
+    })
+    assert.deepEqual(rowMetrics(516, 15, isPopup(id) ? 'popup' : 'scroll', 8), {
+      padding: 1,
+      step: 27,
+      capacity: 19,
+    })
   }
   for (const id of [1, 7] as const)
-    assert.deepEqual(rowMetrics(516, 15, id, 8), rowMetrics(516, 15, id, 0))
+    assert.deepEqual(
+      rowMetrics(516, 15, isPopup(id) ? 'popup' : 'scroll', 8),
+      rowMetrics(516, 15, isPopup(id) ? 'popup' : 'scroll', 0),
+    )
 })
 
 test('edge centers span their respective edges and both handles mirror along the centered axis', () => {
@@ -181,7 +202,7 @@ test('the minimum frame fits at every anchor on short players', () => {
   }
 })
 
-test('only top and bottom center use popups', () => {
+test('legacy popup defaults apply at top and bottom center', () => {
   assert.deepEqual(anchors.map(({ id }) => id).filter(isPopup), [1, 7])
 })
 
@@ -201,4 +222,62 @@ test('a stalled overlay keeps the newest 100 messages and resumes in order', () 
   q.add(undefined, ['new'])
   assert.equal(wakes, 3)
   assert.deepEqual(q.take(1), [['new']])
+})
+
+test('snap only near a target, measured in player pixels', () => {
+  assert.equal(nearest(480, 76, 960, 540), 1)
+  assert.equal(nearest(505, 76, 960, 540), undefined)
+  assert.equal(nearest(480, 270, 960, 540), undefined)
+})
+
+test('free frames stay inside the player across moves and resizing', () => {
+  const start = geometry(1, 960, 540, [0.5, 0.3])
+  const free = freeFrame(start, 540, -999, 999, null)
+  const g = freeGeometry(free, 640, 360)
+  assert.equal(g.left, 12)
+  assert.equal(g.top + g.h, 348)
+  const smaller = freeGeometry(freeFrame(g, 360, 20, 10, { left: true, top: true }), 640, 360)
+  assert.equal(smaller.left, 32)
+  assert.equal(smaller.top + smaller.h, 348)
+  assert.equal(smaller.left + smaller.w, g.left + g.w)
+})
+
+test('each free corner resizes around its diagonal opposite', () => {
+  const g = geometry(8, 960, 540)
+  for (const left of [true, false])
+    for (const top of [true, false]) {
+      const result = freeGeometry(
+        freeFrame(g, 540, left ? 20 : -20, top ? 10 : -10, { left, top }),
+        960,
+        540,
+      )
+      assert.ok(Math.abs(result.w - g.w + 20) < 0.001)
+      assert.ok(Math.abs(result.h - g.h + 10) < 0.001)
+      assert.ok(Math.abs(result.left - g.left - (left ? 20 : 0)) < 0.001)
+      assert.ok(Math.abs(result.top - g.top - (top ? 10 : 0)) < 0.001)
+    }
+})
+
+test('edge grips change one dimension and keep the opposite edge fixed', () => {
+  const g = freeGeometry({ x: 0.5, y: 0.5, w: 0.5, h: 0.5 }, 960, 540)
+  for (const left of [true, false]) {
+    const a = freeGeometry(freeFrame(g, 540, 20, 10, { left }), 960, 540)
+    assert.equal(a.top, g.top)
+    assert.equal(a.h, g.h)
+    assert.ok(Math.abs(a.w - (g.w + (left ? -20 : 20))) < 0.001)
+    assert.ok(Math.abs(a.left - (g.left + (left ? 20 : 0))) < 0.001)
+  }
+  for (const top of [true, false]) {
+    const b = freeGeometry(freeFrame(g, 540, 20, 10, { top }), 960, 540)
+    assert.equal(b.left, g.left)
+    assert.equal(b.w, g.w)
+    assert.ok(Math.abs(b.h - (g.h + (top ? -10 : 10))) < 0.001)
+    assert.ok(Math.abs(b.top - (g.top + (top ? 10 : 0))) < 0.001)
+  }
+})
+
+test('top and bottom use the same default size', () => {
+  const top = geometry(1, 960, 540),
+    bottom = geometry(7, 960, 540)
+  assert.deepEqual([top.w, top.h], [bottom.w, bottom.h])
 })

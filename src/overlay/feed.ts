@@ -3,7 +3,7 @@ import type { Message } from '../comments/message'
 import type { View } from './view'
 import { mountRows } from './message'
 import type { Settings } from './preferences'
-import { isPopup, rowMetrics } from './layout'
+import { rowMetrics } from './layout'
 import { fadeRemoved, positionPopup, resetPositions, scrollRows } from './arrange'
 
 export function createFeed(
@@ -22,14 +22,19 @@ export function createFeed(
   const popupLifetime = 10000
 
   function reflow() {
-    const popup = isPopup(settings.pos)
+    const popup = settings.flow === 'popup'
     exits.replaceChildren()
     motion?.cancel()
     const changedMode = feed.classList.contains('pop') !== popup
     feed.classList.toggle('pop', popup)
-    feed.classList.toggle('right', settings.pos % 3 === 2)
+    feed.classList.toggle('right', settings.free ? settings.free.x > 0.5 : settings.pos % 3 === 2)
     feed.style.fontSize = settings.font + 'px'
-    const metrics = rowMetrics(feed.clientHeight, settings.font, settings.pos, settings.sideDensity)
+    const metrics = rowMetrics(
+      feed.clientHeight,
+      settings.font,
+      settings.flow,
+      settings.sideDensity,
+    )
     spacing = metrics.step
     feed.style.setProperty('--row-padding', metrics.padding + 'px')
     capacity = popup ? settings.count : metrics.capacity
@@ -44,13 +49,13 @@ export function createFeed(
       return
     }
     const visible = rows().filter((_, index) =>
-      positionPopup(feed, feed.children[index] as HTMLElement, settings.pos),
+      positionPopup(feed, feed.children[index] as HTMLElement),
     )
     if (visible.length !== rows().length) setRows(visible)
   }
 
   function append(messages: Message[], now: number) {
-    const popup = isPopup(settings.pos)
+    const popup = settings.flow === 'popup'
     const previous = popup && !reducedMotion.matches ? Array.from(feed.children) : undefined
     const expires = now + popupLifetime
     const incoming = messages.map((message) => ({ message, expires }))
@@ -69,7 +74,7 @@ export function createFeed(
     }
     const added = Array.from(feed.children).slice(-incoming.length)
     for (const el of added) {
-      while (el.parentNode === feed && !positionPopup(feed, el as HTMLElement, settings.pos)) {
+      while (el.parentNode === feed && !positionPopup(feed, el as HTMLElement)) {
         setRows(rows().slice(1))
       }
     }
@@ -79,13 +84,13 @@ export function createFeed(
     const reader = getReader()
     if (dragging() || !reader || document.hidden || host.style.visibility === 'hidden') return
     const now = performance.now()
-    if (isPopup(settings.pos) && rows().some((row) => row.expires <= now)) {
+    if (settings.flow === 'popup' && rows().some((row) => row.expires <= now)) {
       const previous = Array.from(feed.children)
       setRows(rows().filter((row) => row.expires > now))
       if (!reducedMotion.matches) fadeRemoved(feed, exits, previous)
     }
     // Two popups may need the same space. Give each a frame before it can be displaced.
-    const messages = reader.takeLive(isPopup(settings.pos) ? 1 : capacity)
+    const messages = reader.takeLive(settings.flow === 'popup' ? 1 : capacity)
     if (messages.length) append(messages, now)
   }
   return {

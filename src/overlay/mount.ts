@@ -22,7 +22,7 @@ export function mount(
     position.render()
     const enabled = Boolean(getReader())
     $('#feed').hidden = !enabled
-    toolbar.render(enabled, preferences.settings.pos)
+    toolbar.render(enabled)
     renderSettings()
     feed.reflow()
   }

@@ -1,9 +1,21 @@
 import { maxVisible } from '../comments/limits'
 import { standard, decodeDesign, type Design } from './design'
-import { anchors, standardDensity, maxDensity, type Position, type Size } from './layout'
+import {
+  anchors,
+  sizeKey,
+  defaultFlow,
+  type Flow,
+  standardDensity,
+  maxDensity,
+  type Position,
+  type Size,
+  type FreeFrame,
+} from './layout'
 
 export interface Settings {
+  flow: Flow
   design: Design
+  free: FreeFrame | null
   pos: Position
   sizes: Partial<Record<Position, Size>>
   count: number
@@ -19,6 +31,8 @@ export interface Preferences {
 export function defaults(pos: Position = 7): Settings {
   return {
     design: { ...standard },
+    flow: defaultFlow(pos),
+    free: null,
     pos,
     sizes: {},
     count: 10,
@@ -41,6 +55,10 @@ function isSize(value: unknown): value is Size {
 export function decodeSettings(raw: unknown): Settings {
   const settings = defaults()
   if (!isRecord(raw)) return settings
+  const f = raw.free
+  const unit = (v: unknown): v is number => typeof v === 'number' && v >= 0 && v <= 1
+  if (isRecord(f) && unit(f.x) && unit(f.y) && unit(f.w) && f.w > 0 && unit(f.h) && f.h > 0)
+    settings.free = { x: f.x, y: f.y, w: f.w, h: f.h }
   settings.design = decodeDesign(raw.design)
   const { pos, count, font, alpha, sizes, sideDensity } = raw
   if (
@@ -61,11 +79,17 @@ export function decodeSettings(raw: unknown): Settings {
     const size = isRecord(sizes) ? sizes[id] : undefined
     if (isSize(size)) settings.sizes[id] = size
   }
+  const flow = raw.flow ?? (settings.free && isRecord(f) ? f.flow : undefined)
+  settings.flow = flow === 'popup' || flow === 'scroll' ? flow : defaultFlow(settings.pos)
+  // Migrate the former top-only size, preferring the active preset.
+  if (settings.sizes[1] && (settings.pos === 1 || !settings.sizes[7]))
+    settings.sizes[7] = settings.sizes[1]
+  delete settings.sizes[1]
   return settings
 }
 
 type PreferenceField = keyof Settings | keyof Design | 'reset'
-const basicFields = ['pos', 'font', 'alpha', 'count', 'sideDensity'] as const
+const basicFields = ['flow', 'free', 'pos', 'font', 'alpha', 'count', 'sideDensity'] as const
 const designFields = Object.keys(standard) as (keyof Design)[]
 
 // Keep the original settings object as a fallback for installations predating per-field storage.
@@ -73,7 +97,13 @@ export function readPreferences(data: Record<string, unknown>): Settings {
   const base = decodeSettings(data.settings)
   const design: Record<string, unknown> = { ...base.design }
   const sizes: Record<string, unknown> = { ...base.sizes }
-  const merged: Record<string, unknown> = { ...base, design, sizes }
+  const merged: Record<string, unknown> = {
+    ...base,
+    design,
+    sizes,
+    flow: isRecord(data.settings) ? data.settings.flow : undefined,
+    free: data.free ?? (isRecord(data.settings) ? data.settings.free : null),
+  }
   for (const key of basicFields) {
     if (key in data) merged[key] = data[key]
   }
@@ -89,14 +119,20 @@ export function readPreferences(data: Record<string, unknown>): Settings {
 export function preferencePatch(settings: Settings, field: PreferenceField) {
   const patch: Record<string, unknown> = {}
   for (const key of basicFields) {
-    if (field === key || (field === 'reset' && key !== 'pos')) patch[key] = settings[key]
+    if (
+      field === key ||
+      (field === 'pos' && (key === 'free' || (key === 'flow' && !settings.free))) ||
+      (field === 'reset' && key !== 'pos' && key !== 'free' && key !== 'flow')
+    )
+      patch[key] = settings[key]
   }
   for (const key of designFields) {
     if (field === key || field === 'design' || field === 'reset') patch[key] = settings.design[key]
   }
   for (const { id } of anchors) {
-    if (field === 'reset' || (field === 'sizes' && id === settings.pos))
+    if (field === 'reset' || (field === 'sizes' && id === sizeKey(settings.pos)))
       patch['size.' + id] = settings.sizes[id] ?? null
   }
+  if (field === 'sizes' && sizeKey(settings.pos) === 7) patch['size.1'] = null
   return patch
 }

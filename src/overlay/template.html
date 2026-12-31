@@ -3,8 +3,14 @@
     <div id="feed"></div>
     <div id="exits" class="pop" aria-hidden="true"></div>
   </div>
-  <div id="handle" class="grip"></div>
-  <div id="opposite" class="grip" hidden></div>
+  <div id="top" class="grip"></div>
+  <div id="bottom" class="grip"></div>
+  <div id="left" class="grip"></div>
+  <div id="right" class="grip"></div>
+  <div id="top-left" class="grip"></div>
+  <div id="top-right" class="grip"></div>
+  <div id="bottom-left" class="grip"></div>
+  <div id="bottom-right" class="grip"></div>
 </div>
 <div id="targets" hidden></div>
 <div id="toolbar">
@@ -17,12 +23,11 @@
       <path class="slash" d="M2 2l16 16M7 3h8a3 3 0 0 1 3 3v6M2 6v6a3 3 0 0 0 3 3h1v3l4-3h2" />
     </svg>
   </button>
+  <div id="modes" role="group" data-i18n-label="mode" hidden>
+    <button id="popup" data-i18n="popup" aria-pressed="false"></button>
+    <button id="scroll" data-i18n="scroll" aria-pressed="false"></button>
+  </div>
   <button id="fold" aria-controls="settings" hidden>
-    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-      <rect x="1.5" y="2" width="13" height="12" rx="2.5" />
-      <rect id="pin" width="4" height="3" rx="1" />
-    </svg>
-    <span id="status"></span>
     <svg class="chevron" width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
       <path d="m4 10 4-4 4 4" />
     </svg>

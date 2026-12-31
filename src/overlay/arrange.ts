@@ -1,10 +1,10 @@
-import { place, type Position } from './layout'
+import { place } from './layout'
 
 type Rect = NonNullable<ReturnType<typeof place>>
 const coordinates = new WeakMap<Element, Rect>()
 
 // Only measure newly inserted popups. Keep existing ones stationary.
-export function positionPopup(feed: HTMLElement, el: HTMLElement, pos: Position) {
+export function positionPopup(feed: HTMLElement, el: HTMLElement) {
   const occupied: Rect[] = []
   for (const sibling of feed.children) {
     const rect = coordinates.get(sibling)
@@ -16,7 +16,6 @@ export function positionPopup(feed: HTMLElement, el: HTMLElement, pos: Position)
     el.offsetWidth,
     el.offsetHeight,
     occupied,
-    pos,
   )
   if (!point) return false
   coordinates.set(el, point)

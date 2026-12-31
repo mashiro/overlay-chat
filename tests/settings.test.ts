@@ -8,7 +8,7 @@ import {
 
 test('keeps previous extension settings, including per-anchor sizes', () => {
   const saved = { pos: 8, sizes: { 8: [0.4, 0.4] }, font: 22, alpha: 25 }
-  expect(decodeSettings({ ...saved, enabled: false })).toEqual({ ...defaults(), ...saved })
+  expect(decodeSettings({ ...saved, enabled: false })).toEqual({ ...defaults(8), ...saved })
 })
 test('malformed storage cannot select the center or set invalid dimensions', () => {
   expect(
@@ -61,7 +61,11 @@ test('side density preserves zero and rejects invalid slider values', () => {
 
 test('reset keeps the selected anchor and restores other settings', () => {
   for (const pos of [0, 1, 2, 3, 5, 6, 7, 8] as const)
-    expect(defaults(pos)).toEqual({ ...defaults(), pos })
+    expect(defaults(pos)).toEqual({
+      ...defaults(),
+      pos,
+      flow: pos === 1 || pos === 7 ? 'popup' : 'scroll',
+    })
 })
 
 test('independent writes preserve legacy values and reset clears old sizes and design', () => {
@@ -74,6 +78,7 @@ test('independent writes preserve legacy values and reset clears old sizes and d
   Object.assign(data, preferencePatch(a, 'ink'), preferencePatch(b, 'shadow'))
   expect(readPreferences(data)).toMatchObject({
     ...legacy,
+    sizes: { 7: [0.6, 0.4] },
     design: { bold: true, ink: '#fff000', shadow: false },
   })
   Object.assign(data, preferencePatch(defaults(1), 'reset'))
@@ -81,14 +86,52 @@ test('independent writes preserve legacy values and reset clears old sizes and d
 })
 
 test('resizing a frame in a stale tab does not move the saved position or overwrite other frames', () => {
-  const a = defaults(1)
+  const a = defaults(0)
   const b = defaults(7)
-  a.sizes[1] = [0.45, 0.5]
+  a.sizes[0] = [0.45, 0.5]
   b.sizes[7] = [0.7, 0.3]
   const data = {
     ...preferencePatch(a, 'pos'),
     ...preferencePatch(a, 'sizes'),
     ...preferencePatch(b, 'sizes'),
   }
-  expect(readPreferences(data)).toMatchObject({ pos: 1, sizes: { ...a.sizes, ...b.sizes } })
+  expect(readPreferences(data)).toMatchObject({ pos: 0, sizes: { ...a.sizes, ...b.sizes } })
+})
+
+test('free frames survive reload until the next snap', () => {
+  const settings = defaults()
+  settings.free = { x: 0.3, y: 0.7, w: 0.4, h: 0.2 }
+  const saved = preferencePatch(settings, 'pos')
+  expect(readPreferences(saved).free).toEqual(settings.free)
+  expect(readPreferences({ ...saved, free: { ...settings.free, x: -1 } }).free).toBeNull()
+  expect(readPreferences({ ...saved, ...preferencePatch(defaults(3), 'pos') }).free).toBeNull()
+})
+
+test('top and bottom share the active saved popup size', () => {
+  const data = { pos: 1, 'size.1': [0.6, 0.4], 'size.7': [0.7, 0.3] }
+  const settings = readPreferences(data)
+  expect(settings.sizes[7]).toEqual([0.6, 0.4])
+  settings.sizes[7] = [0.8, 0.5]
+  const saved = { ...data, ...preferencePatch(settings, 'sizes') }
+  for (const pos of [1, 7]) expect(readPreferences({ ...saved, pos }).sizes[7]).toEqual([0.8, 0.5])
+})
+
+test('a manual display mode overrides the default at the saved position', () => {
+  const s = readPreferences({ pos: 3 })
+  expect(s.flow).toBe('scroll')
+  s.flow = 'popup'
+  const patch = preferencePatch(s, 'flow')
+  expect(patch).toEqual({ flow: 'popup' })
+  expect(readPreferences({ ...patch, pos: 3 }).flow).toBe('popup')
+  expect(readPreferences({ flow: 'scroll', pos: 1 }).flow).toBe('scroll')
+  expect(readPreferences({ pos: 7, free: { x: 0, y: 0, w: 1, h: 1, flow: 'scroll' } }).flow).toBe(
+    'scroll',
+  )
+})
+
+test('snapping saves the position and its mode together', () => {
+  const settings = defaults(1)
+  expect(preferencePatch(settings, 'pos')).toEqual({ pos: 1, free: null, flow: 'popup' })
+  settings.free = { x: 0.3, y: 0.2, w: 0.4, h: 0.6 }
+  expect(preferencePatch(settings, 'pos')).not.toHaveProperty('flow')
 })
