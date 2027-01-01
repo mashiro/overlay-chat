@@ -1,0 +1,21 @@
+/* The outer half of each hit area shares the group's edge padding. */
+.field-stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.field-stack:first-child {
+  margin-block-start: calc(-1 * var(--field-padding));
+}
+.field-stack:last-child {
+  margin-block-end: calc(-1 * var(--field-padding));
+}
+.columns {
+  grid-template-columns: repeat(2, minmax(40%, max-content));
+  justify-content: space-between;
+  column-gap: var(--space);
+}
+@container (width < 250px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

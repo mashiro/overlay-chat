@@ -1,0 +1,16 @@
+.group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin-inline: var(--inset);
+  padding-block: var(--group-space);
+  gap: var(--space);
+}
+.group:first-child {
+  padding-block-start: var(--panel-space);
+}
+.group:last-child {
+  padding-block-end: var(--panel-space);
+}
+.group + .group {
+  border-top: 1px solid var(--line);
+}

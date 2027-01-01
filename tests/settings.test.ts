@@ -1,12 +1,16 @@
 import { test, expect } from 'vite-plus/test'
 import {
+  applyDesignPreset,
+  matchesDesignPreset,
   decodeSettings,
+  createPreferences,
   defaults,
   fontPixels,
   preferencePatch,
   readPreferences,
 } from '../src/overlay/preferences'
 
+import { presets } from '../src/overlay/design'
 import { preset } from '../src/overlay/layout'
 test('imports just the active legacy rectangle and mode', () => {
   const legacy = {
@@ -198,3 +202,51 @@ test('wrapping defaults to on, respects saved off and resets to on', () => {
   expect(preferencePatch(settings, 'wrap')).toEqual({ wrap: false })
   expect(preferencePatch(defaults(540), 'reset').wrap).toBe(true)
 })
+
+test('a settings edit is visible to layout and storage in the same event', async () => {
+  const writes: Record<string, unknown>[] = []
+  const initial = readPreferences({}, 540, ['memberBorder'])
+  const { settings, update, save } = createPreferences(initial, async (patch) => {
+    writes.push(structuredClone(patch))
+  })
+  update((draft) => {
+    draft.design.bold = false
+    draft.highlights[0]!.enabled = false
+    draft.flow = 'scroll'
+    draft.frame.x = 0.25
+  })
+  expect(settings.design.bold).toBe(false)
+  expect(settings.highlights[0]!.enabled).toBe(false)
+  expect(settings.flow).toBe('scroll')
+  await save('layout')
+  await save('bold')
+  await save('memberBorder')
+  expect(writes).toEqual([
+    { flow: 'scroll', frame: { ...settings.frame, x: 0.25 } },
+    { bold: false },
+    { memberBorder: false },
+  ])
+})
+
+for (const keys of [
+  ['superChatColor', 'memberBorder'],
+  ['bitsColor', 'subscriberBorder'],
+] as const) {
+  test(`presets match and save only the current site's highlights (${keys.join(', ')})`, async () => {
+    const writes: Record<string, unknown>[] = []
+    const preferences = createPreferences(readPreferences({}, 540, keys), async (patch) => {
+      writes.push(patch)
+    })
+    for (const [name, choice] of Object.entries(presets)) {
+      const enabled = name !== 'sakura' && name !== 'textOnly'
+      await applyDesignPreset(preferences, choice)
+      const patch = { ...choice.design, [keys[0]]: enabled, [keys[1]]: enabled }
+      expect(writes.splice(0)).toEqual([patch])
+      expect(matchesDesignPreset(readPreferences(patch, 540, keys), choice)).toBe(true)
+      for (const key of keys) {
+        const changed = readPreferences({ ...patch, [key]: !enabled }, 540, keys)
+        expect(matchesDesignPreset(changed, choice)).toBe(false)
+      }
+    }
+  })
+}

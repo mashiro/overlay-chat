@@ -1,0 +1,23 @@
+.field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  align-content: center;
+  min-height: var(--field-height);
+  column-gap: var(--control-gap);
+  cursor: pointer;
+}
+.field input {
+  margin: 0;
+  min-width: 0;
+  width: 100%;
+  appearance: none;
+}
+.field-color input,
+.field-checkbox input {
+  width: 32px;
+  height: var(--control-height);
+  border: 1px solid var(--line);
+  background: var(--chip);
+  padding: 0;
+}

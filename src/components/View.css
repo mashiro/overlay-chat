@@ -1,4 +1,9 @@
-@import './fields.css';
+@import './fields/Group.css';
+@import './fields/FieldStack.css';
+@import './fields/Field.css';
+@import './fields/Slider.css';
+@import './fields/Toggle.css';
+@import './fields/ColorPicker.css';
 
 :host {
   container-type: size;
@@ -264,6 +269,7 @@ section {
   display: flex;
   flex-direction: column;
   background: #0e1c2bf2;
+  opacity: 0.93;
   border-radius: 12px;
   box-shadow: 0 6px 24px #030a1540;
   overflow: hidden;
@@ -290,22 +296,6 @@ section svg {
   stroke-linecap: round;
   stroke-linejoin: round;
   flex: none;
-}
-.group {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  margin-inline: var(--inset);
-  padding-block: var(--group-space);
-  gap: var(--space);
-}
-.group:first-child {
-  padding-block-start: var(--panel-space);
-}
-.group:last-child {
-  padding-block-end: var(--panel-space);
-}
-.group + .group {
-  border-top: 1px solid var(--line);
 }
 h3 {
   font: inherit;

@@ -1,5 +1,5 @@
 import type { Preferences } from './preferences'
-import type { View } from './view'
+import type { View } from '../components/View'
 import * as layout from './layout'
 interface Drag {
   id: number
@@ -10,22 +10,14 @@ interface Drag {
   preview?: layout.Layout
   frame?: layout.Frame
 }
-export function bindPosition({ host, $ }: View, { settings, save }: Preferences, draw: () => void) {
+export function bindPosition(
+  { host, box, targets, grips }: View,
+  { settings, update, save }: Preferences,
+  draw: () => void,
+) {
   let drag: Drag | undefined
   let motion: Animation | undefined
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
-  const box = $('#box'),
-    targets = $('#targets')
-  const grips = new Map<HTMLElement, layout.Grip>()
-  for (const left of [true, false])
-    for (const top of [true, false]) {
-      const grip = $('#' + (top ? 'top' : 'bottom') + '-' + (left ? 'left' : 'right'))
-      grips.set(grip, { left, top })
-    }
-  grips.set($('#left'), { left: true })
-  grips.set($('#right'), { left: false })
-  grips.set($('#top'), { top: true })
-  grips.set($('#bottom'), { top: false })
   const geometry = (frame = settings.frame) =>
     layout.geometry(frame, host.clientWidth, host.clientHeight)
   function positionBox(frame: layout.Frame, animate = false) {
@@ -116,11 +108,16 @@ export function bindPosition({ host, $ }: View, { settings, save }: Preferences,
   box.onpointerup = (e) => {
     if (drag?.id !== e.pointerId) return
     updateDrag(e)
-    if (drag.preview) {
-      Object.assign(settings, drag.preview)
+    const { preview, frame } = drag
+    if (preview) {
+      update((draft) => {
+        Object.assign(draft, preview)
+      })
       save('layout')
-    } else if (drag.frame) {
-      settings.frame = drag.frame
+    } else if (frame) {
+      update((draft) => {
+        draft.frame = frame
+      })
       save('frame')
     }
   }

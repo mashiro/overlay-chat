@@ -213,9 +213,6 @@ importers:
       vite-plus:
         specifier: 1.12.0
         version: 1.12.0(@types/node@26.6.12)(@vitest/ui@5.1.2)(jiti@2.7.0)(typescript@7.1.2)
-      vitest:
-        specifier: 5.1.2
-        version: 5.1.2(@types/node@26.6.12)(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2)(@voidzero-dev/vite-plus-core@8.4.5000(@types/node@26.6.12)(jiti@2.7.0)(typescript@7.1.2))
       web-ext:
         specifier: ^10.5.0
         version: 10.10.0(jiti@2.7.0)(supports-color@7.2.0)
