@@ -1,5 +1,6 @@
+import { createStore, flush } from 'solid-js'
 import type { HighlightKey } from '../sites/site'
-import { standard, decodeDesign, type Design } from './design'
+import { standard, decodeDesign, type Design, type DesignPreset } from './design'
 import { anchors, preset, relativeHeight, maxLevel, type Layout, type Frame } from './layout'
 
 const defaultLevel = maxLevel / 2
@@ -42,9 +43,28 @@ export interface Settings extends Layout {
 }
 export interface Preferences {
   settings: Settings
+  update(change: (draft: Settings) => void): void
   setVideoExpanded?(enabled: boolean): void
   save(field: PreferenceField): Promise<void>
 }
+export function createPreferences(
+  initial: Settings,
+  persist: (patch: Record<string, unknown>) => Promise<void>,
+): Preferences {
+  const [settings, setSettings] = createStore(initial)
+  return {
+    settings,
+    update(change) {
+      setSettings(change)
+      // Layout and storage read the committed values in the same event.
+      flush()
+    },
+    save(field) {
+      return persist(preferencePatch(settings, field))
+    },
+  }
+}
+
 export function defaults(height: number): Settings {
   return {
     design: { ...standard },
@@ -105,9 +125,24 @@ export function decodeSettings(raw: unknown, height: number): Settings {
   return settings
 }
 
-type PreferenceField = keyof Settings | HighlightKey | keyof Design | 'reset' | 'layout'
+type PreferenceField = keyof Settings | HighlightKey | keyof Design | 'reset' | 'layout' | 'preset'
 const basicFields = ['fontLevel', 'alpha', 'densityLevel', 'wrap'] as const
 const designFields = Object.keys(standard) as (keyof Design)[]
+
+export function matchesDesignPreset(settings: Settings, preset: DesignPreset) {
+  return (
+    settings.highlights.every(({ enabled }) => enabled === preset.highlightsEnabled) &&
+    designFields.every((key) => settings.design[key] === preset.design[key])
+  )
+}
+
+export function applyDesignPreset(preferences: Preferences, preset: DesignPreset) {
+  preferences.update((draft) => {
+    draft.design = { ...preset.design }
+    for (const highlight of draft.highlights) highlight.enabled = preset.highlightsEnabled
+  })
+  return preferences.save('preset')
+}
 
 export function readExpandVideo(data: Record<string, unknown>) {
   return data.expandVideo !== false
@@ -132,12 +167,13 @@ export function readPreferences(
 export function preferencePatch(settings: Settings, field: PreferenceField) {
   const patch: Record<string, unknown> = {}
   if (field === 'expandVideo') patch.expandVideo = settings.expandVideo
-  if (field === 'layout' || field === 'frame') patch.frame = settings.frame
+  if (field === 'layout' || field === 'frame') patch.frame = { ...settings.frame }
   if (field === 'layout' || field === 'flow') patch.flow = settings.flow
+  const includePreset = field === 'preset' || field === 'reset'
   for (const { key, enabled } of settings.highlights)
-    if (field === key || field === 'reset') patch[key] = enabled
+    if (field === key || includePreset) patch[key] = enabled
   for (const key of basicFields) if (field === key || field === 'reset') patch[key] = settings[key]
   for (const key of designFields)
-    if (field === key || field === 'design' || field === 'reset') patch[key] = settings.design[key]
+    if (field === key || field === 'design' || includePreset) patch[key] = settings.design[key]
   return patch
 }

@@ -1,8 +1,7 @@
-import { bindToolbar } from './toolbar'
+import { flush } from 'solid-js'
 import type { CommentReader } from '../sites/site'
 import { fontPixels, type Preferences } from './preferences'
-import { makeView } from './view'
-import { bindControls } from './controls'
+import { makeView } from '../components/View'
 import { bindPosition } from './position'
 import { createFeed } from './feed'
 
@@ -12,29 +11,19 @@ export function mount(
   preferences: Preferences,
   toggleReader: () => void,
 ) {
-  const view = makeView(player)
-  const { host, $ } = view
+  const view = makeView(player, preferences, getReader(), changeEnabled, draw)
+  const { host } = view
   const position = bindPosition(view, preferences, draw)
   const feed = createFeed(view, preferences.settings, getReader, position.dragging)
-  const toolbar = bindToolbar(player, view, changeEnabled)
-  const renderSettings = bindControls(view, preferences, draw)
   function draw() {
     position.render()
-    const enabled = Boolean(getReader())
-    $('#feed').hidden = !enabled
-    toolbar.render(enabled)
-    renderSettings()
     const font = fontPixels(host.clientHeight, preferences.settings.fontLevel)
     host.style.setProperty('--chat-font', font + 'px')
     feed.reflow(font)
   }
-  function updateTitle() {
-    toolbar.updateTitle(getReader()?.title)
-  }
   const observer = new ResizeObserver(draw)
   observer.observe(host)
   draw()
-  updateTitle()
   let frame: number | undefined
   function scheduleLive() {
     if (frame !== undefined) return
@@ -59,7 +48,8 @@ export function mount(
     stop()
     feed.clear()
     toggleReader()
-    updateTitle()
+    view.setReader(getReader())
+    flush()
     draw()
     start()
   }
@@ -70,8 +60,8 @@ export function mount(
     dispose() {
       stop()
       observer.disconnect()
-      toolbar.dispose()
       feed.dispose()
+      view.dispose()
       host.remove()
     },
   }

@@ -1,0 +1,19 @@
+.field-checkbox input {
+  border-radius: 10px;
+}
+.field-checkbox input::before {
+  content: '';
+  display: block;
+  margin: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--text);
+}
+.field-checkbox input:checked {
+  background: var(--accent);
+}
+.field-checkbox input:checked::before {
+  transform: translateX(14px);
+  background: #091826;
+}

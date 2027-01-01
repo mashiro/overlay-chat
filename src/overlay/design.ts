@@ -16,9 +16,18 @@ export const standard: Design = {
   shadow: true,
 }
 
+export interface DesignPreset {
+  design: Design
+  highlightsEnabled: boolean
+}
+
+function preset(design: Design, highlightsEnabled = true): DesignPreset {
+  return { design, highlightsEnabled }
+}
+
 export const presets = {
-  standard: standard,
-  mint: {
+  standard: preset(standard),
+  mint: preset({
     ...standard,
     ink: '#a4ffde',
     paper: '#043d39',
@@ -26,17 +35,20 @@ export const presets = {
     radius: 12,
     shadow: false,
     bold: false,
-  },
-  sakura: {
-    ...standard,
-    ink: '#722747',
-    paper: '#ffe0ec',
-    density: 92,
-    radius: 20,
-    shadow: false,
-    bold: true,
-  },
-  milk: {
+  }),
+  sakura: preset(
+    {
+      ...standard,
+      ink: '#722747',
+      paper: '#ffe0ec',
+      density: 92,
+      radius: 20,
+      shadow: false,
+      bold: true,
+    },
+    false,
+  ),
+  milk: preset({
     ...standard,
     ink: '#273145',
     paper: '#fffaf0',
@@ -44,10 +56,17 @@ export const presets = {
     radius: 6,
     shadow: false,
     bold: false,
-  },
-  cinema: { ...standard, ink: '#ffe59a', paper: '#100f13', density: 85, radius: 2, bold: true },
-  textOnly: { ...standard, density: 0, bold: true },
-} satisfies Record<string, Design>
+  }),
+  cinema: preset({
+    ...standard,
+    ink: '#ffe59a',
+    paper: '#100f13',
+    density: 85,
+    radius: 2,
+    bold: true,
+  }),
+  textOnly: preset({ ...standard, density: 0 }, false),
+}
 
 export function decodeDesign(raw: unknown): Design {
   const design = { ...standard }
@@ -72,4 +91,17 @@ export function decodeDesign(raw: unknown): Design {
     if (typeof values[key] === 'boolean') design[key] = values[key]
   }
   return design
+}
+
+export function designStyle(design: Design) {
+  const opacity = Math.round(design.density * 2.55)
+    .toString(16)
+    .padStart(2, '0')
+  return {
+    '--ink': design.ink,
+    '--paper': design.paper + opacity,
+    '--radius': design.radius + 'px',
+    '--weight': design.bold ? '700' : '400',
+    '--shadow': design.shadow ? '0 0 2px #000, 0 1px 3px #000, 0 1px 5px #000b' : 'none',
+  }
 }

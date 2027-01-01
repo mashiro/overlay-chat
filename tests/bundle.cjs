@@ -21,11 +21,6 @@ for (const key of Object.keys(en)) {
   assert.ok(ja[key].message.trim(), key)
   assert.deepEqual(ja[key].message.match(/\$\d/g), en[key].message.match(/\$\d/g), key)
 }
-const template = readFileSync(join(__dirname, '../src/overlay/template.html'), 'utf8')
-for (const [, key] of template.matchAll(/data-i18n(?:-label)?="(\w+)"/g)) {
-  assert.ok(Object.hasOwn(en, key), key)
-  assert.doesNotMatch(en[key].message, /\$\d/)
-}
 assert.deepEqual(manifest.permissions, ['storage'])
 assert.equal(manifest.content_scripts.length, 2)
 for (const [domain, own, other] of [

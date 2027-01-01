@@ -1,0 +1,11 @@
+.field-color input {
+  border-radius: 5px;
+  padding: calc(var(--compact) / 2);
+}
+.field-color input::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+.field-color input::-webkit-color-swatch {
+  border: 0;
+  border-radius: 2px;
+}

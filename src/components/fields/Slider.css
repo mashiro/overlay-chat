@@ -1,0 +1,47 @@
+.field-range {
+  --thumb: 16px;
+  min-height: calc(var(--field-height) + var(--thumb));
+  grid-template-rows: auto var(--thumb);
+  cursor: default;
+}
+.field-range input {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  height: 24px;
+  background: transparent;
+  cursor: grab;
+  border-radius: 6px;
+}
+.field output {
+  color: var(--accent);
+  font-size: 12px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.field-range input:active {
+  cursor: grabbing;
+}
+.field-range input::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(to right, var(--accent) var(--progress), #ffffff59 var(--progress));
+}
+.field-range input::-webkit-slider-thumb {
+  appearance: none;
+  width: var(--thumb);
+  height: var(--thumb);
+  margin-top: -5px;
+  background: #fff;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  box-shadow: 0 1px 4px #091826cc;
+}
+.field-range input:is(:hover, :focus-visible)::-webkit-slider-thumb {
+  box-shadow:
+    0 0 0 4px #87efce40,
+    0 1px 4px #091826cc;
+}
+.field-range input:active::-webkit-slider-thumb {
+  background: var(--accent);
+  border-color: white;
+}

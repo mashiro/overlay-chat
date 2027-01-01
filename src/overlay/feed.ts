@@ -1,7 +1,7 @@
 import type { CommentReader } from '../sites/site'
 import type { Message } from '../comments/message'
-import type { View } from './view'
-import { mountRows } from './message'
+import type { View } from '../components/View'
+import { mountRows } from '../components/Message'
 import type { Settings } from './preferences'
 import { rowMetrics } from './layout'
 import {
@@ -13,14 +13,12 @@ import {
 } from './arrange'
 
 export function createFeed(
-  { host, $ }: View,
+  { host, feed, exits }: View,
   settings: Settings,
   getReader: () => CommentReader | undefined,
   dragging: () => boolean,
 ) {
-  const box = $('#box')
-  const feed = $('#feed')
-  const exits = $('#exits')
+  let wrapped = false
   const { rows, setRows, dispose } = mountRows(feed)
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
   let motion: Animation | undefined
@@ -42,8 +40,8 @@ export function createFeed(
     feed.classList.toggle('right', settings.frame.x > 0.5)
     const metrics = rowMetrics(feed.clientHeight, font, settings.flow, settings.densityLevel)
     gap = metrics.gap
-    const wrapChanged = box.classList.contains('wrap') !== settings.wrap
-    box.classList.toggle('wrap', settings.wrap)
+    const wrapChanged = wrapped !== settings.wrap
+    wrapped = settings.wrap
     if (settings.wrap) feed.style.setProperty('--lines', String(metrics.lines))
     feed.style.setProperty('--row-padding', metrics.padding + 'px')
     if (popup && !changedMode && wrapChanged && popupSizesUnchanged(feed)) return
