@@ -797,6 +797,9 @@ async function run() {
         getComputedStyle(a).paddingTop,
         b.getBoundingClientRect().top - a.getBoundingClientRect().bottom,
       ])
+    const previewFont = () =>
+      page.locator('quiet-overlay #sample').evaluate((el) => getComputedStyle(el).fontSize)
+    assert.equal(await previewFont(), '16px')
     assert.deepEqual(await rowStyle(), ['13.5px', '9px', 11])
     await density.press('End')
     await burst('twitch', 100, 20)
@@ -819,10 +822,7 @@ async function run() {
         1000,
     )
     assert.deepEqual(await rowStyle(), ['27px', '5px', 7])
-    assert.equal(
-      await page.locator('quiet-overlay #sample').evaluate((el) => getComputedStyle(el).fontSize),
-      '27px',
-    )
+    assert.equal(await previewFont(), '16px')
     await burst('twitch', 100, 18)
     await page.waitForTimeout(15500)
     assert.equal(await messages.count(), 18)
