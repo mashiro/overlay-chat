@@ -1,6 +1,6 @@
 {
   "name": "overlay-chat",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "Overlay Chat displays live chat over the video on YouTube and Twitch.",
   "license": "MIT",
@@ -9,6 +9,9 @@
     "dev": "wxt",
     "build": "wxt build && node tests/bundle.cjs && node scripts/sync-extension.mjs",
     "zip": "wxt zip",
+    "submit:dryrun": "wxt submit --dry-run --chrome-zip .output/$npm_package_name-$npm_package_version-chrome.zip",
+    "submit": "wxt submit --chrome-zip .output/$npm_package_name-$npm_package_version-chrome.zip",
+    "submit:status": "wxt submit status",
     "compile": "tsc --noEmit",
     "postinstall": "wxt prepare",
     "check": "pnpm run compile && vp check",

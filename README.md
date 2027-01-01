@@ -74,6 +74,15 @@ CHROME="/path/to/Google Chrome for Testing" pnpm run test:chrome
 
 The Chrome tests use a temporary profile and simulated pages. Set `CHROME` to the browser executable. To test with HyperChat installed, set `HYPERCHAT` to its unpacked directory.
 
+### Chrome Web Store updates
+
+Configure Chrome Web Store API v2 with `pnpm exec wxt submit init`. Keep the extension ID, publisher ID and credentials in the local, ignored `.env.submit` file.
+
+- `pnpm zip` builds the ZIP for the version in `package.json`.
+- `pnpm submit:dryrun` checks authentication without uploading or submitting.
+- `pnpm submit:status` checks the published version's status and any pending review.
+- `pnpm submit` uploads the existing ZIP and submits it for review. It does not rebuild the extension.
+
 ## License
 
 [MIT](LICENSE). The bundled [WXT documentation skill](licenses/wxt-docs.LICENSE) has its own MIT license.
