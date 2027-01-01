@@ -13,9 +13,10 @@ function elementAdded(records: MutationRecord[], selector: string) {
 }
 
 export async function start(ctx: ContentScriptContext, site: Site) {
-  const initPreferences = await loadSettings(site.highlights)
+  const { initPreferences, expandVideo } = await loadSettings(site.highlights)
   let preferences: ReturnType<typeof initPreferences> | undefined
   if (ctx.isInvalid) return
+  site.setVideoExpanded?.(expandVideo)
   let active: ReturnType<typeof mount> | undefined
   let key: string | undefined
   let identitySelector: string | undefined
@@ -54,7 +55,10 @@ export async function start(ctx: ContentScriptContext, site: Site) {
     active?.dispose()
     active = undefined
     if (!player) return
-    preferences ??= initPreferences(player.clientHeight)
+    preferences ??= {
+      ...initPreferences(player.clientHeight),
+      setVideoExpanded: site.setVideoExpanded,
+    }
     active = mount(
       player,
       () => reader,
@@ -76,6 +80,7 @@ export async function start(ctx: ContentScriptContext, site: Site) {
   observePage(false)
   ctx.onInvalidated(() => {
     lifecycle.disconnect()
+    site.setVideoExpanded?.(false)
     active?.dispose()
     reader?.dispose?.()
   })

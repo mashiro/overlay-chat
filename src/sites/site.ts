@@ -16,6 +16,7 @@ export type HighlightKey = 'superChatColor' | 'memberBorder' | 'bitsColor' | 'su
 export interface Site {
   highlights: readonly HighlightKey[]
   player: string
+  setVideoExpanded?(enabled: boolean): void
   observeText?: boolean
   key(): string | undefined
   navigationEvent?: string

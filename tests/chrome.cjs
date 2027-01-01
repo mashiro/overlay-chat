@@ -51,6 +51,7 @@ async function run() {
         ),
       })
     })
+    await require('./youtube-layout.cjs')(page)
     await require('./chat.cjs')(page)
     await page.goto('https://www.twitch.tv/test')
     const messages = page.locator('quiet-overlay .msg')

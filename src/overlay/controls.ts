@@ -5,7 +5,7 @@ import { maxLevel } from './layout'
 
 export function bindControls(view: View, preferences: Preferences, draw: () => void) {
   const { $ } = view
-  const { settings, save } = preferences
+  const { settings, save, setVideoExpanded } = preferences
   const renderDesign = bindDesign(view, preferences, draw)
   const fields = ['fontLevel', 'alpha', 'densityLevel'] as const
   for (const id of ['fontLevel', 'densityLevel'])
@@ -16,6 +16,16 @@ export function bindControls(view: View, preferences: Preferences, draw: () => v
     settings.wrap = wrap.checked
     draw()
     save('wrap')
+  }
+  if (setVideoExpanded) {
+    const expand = $<HTMLInputElement>('#expandVideo')
+    $('label[data-i18n="expandVideo"]').hidden = false
+    expand.checked = settings.expandVideo
+    expand.onchange = () => {
+      settings.expandVideo = expand.checked
+      setVideoExpanded(expand.checked)
+      save('expandVideo')
+    }
   }
   const modes = ['popup', 'scroll'] as const
   for (const mode of modes) {
@@ -41,6 +51,7 @@ export function bindControls(view: View, preferences: Preferences, draw: () => v
     for (const highlight of settings.highlights) highlight.enabled = true
     Object.assign(settings, defaults(view.host.clientHeight), {
       highlights: settings.highlights,
+      expandVideo: settings.expandVideo,
       frame: settings.frame,
       flow: settings.flow,
     })
