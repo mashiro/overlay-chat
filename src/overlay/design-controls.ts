@@ -1,7 +1,8 @@
 import { i18n } from '#i18n'
 import { presets, type Design } from './design'
 import type { Preferences } from './preferences'
-import { setRange, type View } from './view'
+import { colorPicker, slider, toggle } from './fields'
+import type { View } from './view'
 
 function paint(el: HTMLElement, design: Design) {
   const opacity = Math.round(design.density * 2.55)
@@ -18,7 +19,18 @@ function paint(el: HTMLElement, design: Design) {
 }
 
 export function bindDesign({ $ }: View, { settings, save }: Preferences, draw: () => void) {
-  const input = (key: keyof Design) => $<HTMLInputElement>('#' + key)
+  const appearance = $('#appearance')
+  const background = $('#background-fields')
+  const ink = colorPicker(appearance, 'ink', i18n.t('textColor'))
+  const paper = colorPicker(appearance, 'paper', i18n.t('background'))
+  const bold = toggle(appearance, 'bold', i18n.t('bold'))
+  const shadow = toggle(appearance, 'shadow', i18n.t('shadow'))
+  const density = slider(background, 'density', i18n.t('backgroundOpacity'), {
+    max: 100,
+    unit: '%',
+  })
+  const radius = slider(background, 'radius', i18n.t('radius'), { max: 30, unit: 'px' })
+  const inputs = { ink, bold, shadow, paper, density: density.input, radius: radius.input }
   const feed = $('#feed'),
     sample = $('#sample')
   const presetButtons = Object.entries(presets).map(([name, design]) => {
@@ -38,12 +50,7 @@ export function bindDesign({ $ }: View, { settings, save }: Preferences, draw: (
   })
   const box = $('#box')
   const highlights = settings.highlights.map((option) => {
-    const label = document.createElement('label')
-    const field = document.createElement('input')
-    field.type = 'checkbox'
-    field.id = option.key
-    label.append(i18n.t(option.key), field)
-    $('#highlights').append(label)
+    const field = toggle($('#highlights'), option.key, i18n.t(option.key))
     field.onchange = () => {
       option.enabled = field.checked
       render()
@@ -67,14 +74,15 @@ export function bindDesign({ $ }: View, { settings, save }: Preferences, draw: (
       )
       button.setAttribute('aria-pressed', String(active))
     }
-    for (const key of ['ink', 'paper'] as const) input(key).value = design[key]
-    for (const key of ['density', 'radius'] as const) setRange(input(key), design[key])
-    for (const key of ['bold', 'shadow'] as const) input(key).checked = design[key]
-    $('#density-value').textContent = design.density + '%'
-    $('#radius-value').textContent = design.radius + 'px'
+    ink.value = design.ink
+    paper.value = design.paper
+    density.setValue(design.density)
+    radius.setValue(design.radius)
+    bold.checked = design.bold
+    shadow.checked = design.shadow
   }
   for (const key of ['ink', 'paper', 'density', 'radius', 'bold', 'shadow'] as const) {
-    const field = input(key)
+    const field = inputs[key]
     field.oninput = () => {
       if (key === 'ink' || key === 'paper') settings.design[key] = field.value
       else if (key === 'density' || key === 'radius') settings.design[key] = field.valueAsNumber

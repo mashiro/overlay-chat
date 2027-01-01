@@ -46,10 +46,30 @@
   </button>
 </div>
 <section id="settings" data-i18n-label="settings" hidden>
-  <div id="basic">
+  <div class="settings-page" id="basic">
     <div class="group">
-      <h3 id="mode-title" data-i18n="mode"></h3>
-      <div id="modes" role="group" aria-labelledby="mode-title">
+      <div class="group-heading" id="settings-heading">
+        <h3 id="mode-title" data-i18n="mode"></h3>
+        <button
+          class="icon-button"
+          id="more"
+          data-i18n-label="more"
+          aria-expanded="false"
+          aria-controls="reset-menu"
+        >
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h.1M10 10h.1M17 10h.1" /></svg>
+        </button>
+      </div>
+      <div class="popover" id="reset-menu" hidden>
+        <button id="reset" aria-describedby="reset-note">
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <path d="M3 4v5h5M3 9a7 7 0 1 1 1 5" />
+          </svg>
+          <span data-i18n="reset"></span>
+        </button>
+        <small class="note" id="reset-note" data-i18n="resetNote"></small>
+      </div>
+      <div class="choices segmented" id="modes" role="group" aria-labelledby="mode-title">
         <button id="popup" aria-pressed="false">
           <svg viewBox="0 0 20 20" aria-hidden="true">
             <rect x="2" y="3" width="10" height="6" rx="2" />
@@ -65,63 +85,41 @@
         </button>
       </div>
     </div>
+    <div class="group"><div class="field-stack" id="sliders"></div></div>
+    <div class="group"><div class="field-stack" id="switches"></div></div>
     <div class="group">
-      <label data-i18n="font"><input id="fontLevel" type="range" min="0" /></label>
-      <label id="side-density" hidden data-i18n="spacing"
-        ><input id="densityLevel" type="range" min="0"
-      /></label>
-      <label class="switch" data-i18n="wrap"><input id="wrap" type="checkbox" /></label>
-      <label data-i18n="opacity"
-        ><input id="alpha" type="range" min="25" max="100" /><output></output
-      ></label>
-      <label class="switch" data-i18n="expandVideo" hidden
-        ><input id="expandVideo" type="checkbox"
-      /></label>
-      <button id="design-toggle" aria-controls="design">
-        <span id="swatch" aria-hidden="true">Aa</span>
+      <button class="navigation forward" id="design-toggle" aria-controls="design">
+        <span class="swatch" id="swatch" aria-hidden="true">Aa</span>
         <span data-i18n="design"></span>
         <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m7 4 6 6-6 6" /></svg>
       </button>
     </div>
-    <footer>
-      <button id="reset" aria-describedby="reset-note">
-        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 4v5h5M3 9a7 7 0 1 1 1 5" /></svg>
-        <span data-i18n="reset"></span>
-      </button>
-      <small id="reset-note" data-i18n="resetNote"></small>
-    </footer>
   </div>
-  <div id="design" hidden>
+  <div class="settings-page" id="design" hidden>
     <header>
-      <button id="basic-toggle" aria-controls="basic" data-i18n-label="back">
+      <button
+        class="navigation back"
+        id="basic-toggle"
+        aria-controls="basic"
+        data-i18n-label="back"
+      >
         <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m13 4-6 6 6 6" /></svg>
         <span data-i18n="back"></span>
       </button>
       <strong data-i18n="design"></strong>
     </header>
     <div class="group">
-      <div id="preview"><span id="sample" data-i18n="sample"></span></div>
-      <div id="presets" role="group" data-i18n-label="presets"></div>
-    </div>
-    <div class="group">
-      <label class="switch" data-i18n="textColor"><input id="ink" type="color" /></label>
-      <div class="pair">
-        <label data-i18n="bold"><input id="bold" type="checkbox" /></label>
-        <label data-i18n="shadow"><input id="shadow" type="checkbox" /></label>
+      <div class="preview" id="preview">
+        <span class="sample" id="sample" data-i18n="sample"></span>
       </div>
+      <div class="choices chips" id="presets" role="group" data-i18n-label="presets"></div>
     </div>
     <div class="group">
-      <label class="switch" data-i18n="background"><input id="paper" type="color" /></label>
-      <label data-i18n="backgroundOpacity"
-        ><input id="density" type="range" min="0" max="100" /><output id="density-value"></output
-      ></label>
-      <label data-i18n="radius"
-        ><input id="radius" type="range" min="0" max="30" /><output id="radius-value"></output
-      ></label>
+      <div class="field-stack columns" id="appearance"></div>
+      <div class="field-stack" id="background-fields"></div>
     </div>
     <div class="group">
-      <h3 id="highlights-title" data-i18n="highlights"></h3>
-      <div id="highlights" role="group" aria-labelledby="highlights-title"></div>
+      <div class="field-stack" id="highlights" role="group" data-i18n-label="highlights"></div>
     </div>
   </div>
 </section>

@@ -46,13 +46,11 @@ export function makeView(player: Element) {
   ])
     root.addEventListener(event, (e) => e.stopPropagation())
   player.append(host)
-  return { host, $ }
+  function showResetMenu(open: boolean) {
+    $('#more').setAttribute('aria-expanded', String(open))
+    $('#reset-menu').hidden = !open
+  }
+  return { host, $, showResetMenu }
 }
 
 export type View = ReturnType<typeof makeView>
-
-export function setRange(input: HTMLInputElement, value: number) {
-  input.value = String(value)
-  const progress = (value - Number(input.min)) / (Number(input.max) - Number(input.min))
-  input.style.setProperty('--progress', progress * 100 + '%')
-}

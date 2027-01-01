@@ -298,19 +298,62 @@ async function run() {
     assert.ok(await page.locator('quiet-overlay #highlights').isHidden())
     assert.ok(await basic.isHidden())
     assert.equal(await basic.getAttribute('aria-label'), labels.back)
-    const checkSliders = async () => {
+    const checkFields = async () => {
+      const groups = page.locator('quiet-overlay .group:visible')
+      const distances = await groups.evaluateAll((items) =>
+        items.map((group) => {
+          const box = group.getBoundingClientRect()
+          const border = parseFloat(getComputedStyle(group).borderTopWidth)
+          const first = group.querySelector('.icon-button, .preview, input, .navigation')
+          const last = [...group.querySelectorAll('.choices, input, .navigation')].at(-1)
+          let top = first.getBoundingClientRect().top
+          if (first.type === 'range') {
+            // Measure the line box, since glyph bounds vary with font rendering.
+            const row = first.parentElement
+            const range = document.createRange()
+            range.selectNodeContents(row.firstChild)
+            const text = range.getBoundingClientRect()
+            top = text.top + (text.height - parseFloat(getComputedStyle(row).lineHeight)) / 2
+          }
+          const end = last.getBoundingClientRect()
+          const bottom =
+            last.type === 'range'
+              ? end.y +
+                end.height / 2 +
+                parseFloat(getComputedStyle(last).getPropertyValue('--thumb')) / 2
+              : end.bottom
+          return [top - box.top - border, box.bottom - bottom]
+        }),
+      )
+      for (const [index, [start, end]] of distances.entries()) {
+        if (index > 0) assert.ok(Math.abs(start - 14) < 1, 'Gap above controls: ' + start)
+        if (index < distances.length - 1)
+          assert.ok(Math.abs(end - 14) < 1, 'Gap below controls: ' + end)
+      }
+      const controls = page.locator(
+        'quiet-overlay #settings :is(input[type=checkbox], input[type=color]):visible',
+      )
+      assert.ok((await controls.count()) > 0)
+      for (const dimensions of await controls.evaluateAll((inputs) =>
+        inputs.map((input) => [input.parentElement.offsetHeight, input.offsetHeight]),
+      )) {
+        assert.deepEqual(dimensions, [28, 18])
+      }
       const sliders = page.locator('quiet-overlay input[type=range]:visible')
       assert.ok((await sliders.count()) > 0)
       assert.ok(
         await sliders.evaluateAll((inputs) =>
           inputs.every(
             (input) =>
-              input.clientWidth === input.parentElement.clientWidth && input.clientHeight >= 24,
+              input.clientWidth === input.parentElement.clientWidth &&
+              input.clientHeight >= 24 &&
+              input.parentElement.offsetHeight === 44 &&
+              input.parentElement.parentElement.classList.contains('field-stack'),
           ),
         ),
       )
     }
-    await checkSliders()
+    await checkFields()
     assert.equal(await page.locator('quiet-overlay #count').count(), 0)
     for (const id of ['fontLevel', 'densityLevel']) {
       const input = page.locator('quiet-overlay #' + id)
@@ -324,7 +367,17 @@ async function run() {
     assert.ok(await page.locator('quiet-overlay #wrap').isHidden())
     assert.ok(await design.isHidden())
     assert.ok(await page.locator('quiet-overlay #modes').isHidden())
-    await checkSliders()
+    await checkFields()
+    assert.equal(await page.locator('quiet-overlay #design h3:visible').count(), 0)
+    const designRows = page.locator('quiet-overlay #design label')
+    assert.deepEqual(
+      await designRows.evaluateAll((rows) =>
+        rows
+          .filter((row) => getComputedStyle(row).borderTopWidth !== '0px')
+          .map((row) => row.textContent),
+      ),
+      [],
+    )
     const presets = page.locator('quiet-overlay #presets button')
     assert.equal(await presets.count(), 6)
     const bold = page.locator('quiet-overlay #bold')
@@ -378,7 +431,52 @@ async function run() {
       assert.ok(panel.width <= 280 && panel.x >= frame.x)
       assert.ok(panel.y + panel.height <= frame.y + frame.height - 52)
     }
+    const moreButton = page.locator('quiet-overlay #more')
+    const resetMenu = page.locator('quiet-overlay #reset-menu')
+    const resetButton = page.locator('quiet-overlay #reset')
+    for (const [width, height] of [
+      [960, 540],
+      [220, 180],
+      [255, 140],
+      [254, 140],
+      [250, 140],
+      [249, 140],
+      [220, 124],
+    ]) {
+      await player.evaluate((el, size) => Object.assign(el.style, size), {
+        width: width + 'px',
+        height: height + 'px',
+      })
+      await moreButton.click()
+      const trigger = await moreButton.boundingBox()
+      const menuBox = await resetMenu.boundingBox()
+      const action = await resetButton.boundingBox()
+      const panelBox = await page.locator('quiet-overlay #settings').boundingBox()
+      assert.ok(menuBox.y + menuBox.height <= panelBox.y + panelBox.height)
+      assert.ok(
+        menuBox.x + menuBox.width <= trigger.x || menuBox.y >= trigger.y + trigger.height,
+        'Menu overlaps trigger at ' + width,
+      )
+      assert.ok(
+        await resetMenu.evaluate((el) => el.scrollWidth === el.clientWidth),
+        'Menu overflow at ' + width,
+      )
+      assert.ok(action.y >= menuBox.y && action.y + action.height <= menuBox.y + menuBox.height)
+      await moreButton.click()
+      assert.ok(await resetMenu.isHidden())
+    }
+    await moreButton.click()
+    await resetButton.focus()
+    await page.keyboard.press('Tab')
+    assert.ok(await resetMenu.isHidden())
+    await design.click()
+    assert.ok(
+      (await page.locator('quiet-overlay #design').boundingBox()).height >=
+        (await basic.boundingBox()).height,
+    )
+    await basic.click()
     await player.evaluate((el) => {
+      el.style.width = '400px'
       el.style.height = '225px'
     })
     const panel = page.locator('quiet-overlay #basic')
@@ -402,7 +500,7 @@ async function run() {
     const popup = page.locator('quiet-overlay #popup')
     assert.equal(await popup.getAttribute('aria-pressed'), 'true')
     await scroll.click()
-    await checkSliders()
+    await checkFields()
     assert.ok(await density.isVisible())
     assert.ok(await panel.evaluate((el) => el.scrollHeight === el.clientHeight))
     const settingsDone = await finish.boundingBox()
@@ -616,7 +714,25 @@ async function run() {
     await page.locator('#toggle').click()
     assert.equal(await ink.inputValue(), '#ff3388')
     assert.equal(await density.inputValue(), '10')
-    await page.locator('#reset').click()
+    const reset = page.locator('quiet-overlay #reset')
+    const resetPanel = page.locator('quiet-overlay #settings')
+    const beforeReset = await resetPanel.boundingBox()
+    const more = page.locator('quiet-overlay #more')
+    assert.ok(await reset.isHidden())
+    await more.click()
+    const menu = page.locator('quiet-overlay #reset-menu')
+    assert.deepEqual(await resetPanel.boundingBox(), beforeReset)
+    await page.keyboard.press('Escape')
+    assert.ok(await menu.isHidden())
+    assert.equal(await ink.inputValue(), '#ff3388')
+    await more.click()
+    await finish.click()
+    await toggle.click()
+    assert.ok(await menu.isHidden())
+    assert.equal(await density.inputValue(), '10')
+    await more.click()
+    await reset.click()
+    assert.ok(await menu.isHidden())
     assert.equal(await ink.inputValue(), '#ffffff')
     assert.deepEqual(await box.boundingBox(), presetsById.get(8))
     await page.reload()
@@ -846,6 +962,7 @@ async function run() {
     await page.mouse.move(430, 200, { steps: 5 })
     await page.mouse.move(850, 60, { steps: 5 })
     await toggle.click()
+    await page.locator('quiet-overlay #more').click()
     await page.locator('quiet-overlay #reset').click()
     assert.equal(await density.inputValue(), '5')
     assert.deepEqual(await box.boundingBox(), expanded)

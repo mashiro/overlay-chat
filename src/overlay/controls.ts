@@ -1,25 +1,30 @@
+import { i18n } from '#i18n'
+import { slider, toggle } from './fields'
 import { bindDesign } from './design-controls'
 import { defaults, type Preferences } from './preferences'
-import { setRange, type View } from './view'
+import type { View } from './view'
 import { maxLevel } from './layout'
 
 export function bindControls(view: View, preferences: Preferences, draw: () => void) {
   const { $ } = view
   const { settings, save, setVideoExpanded } = preferences
   const renderDesign = bindDesign(view, preferences, draw)
-  const fields = ['fontLevel', 'alpha', 'densityLevel'] as const
-  for (const id of ['fontLevel', 'densityLevel'])
-    $<HTMLInputElement>('#' + id).max = String(maxLevel)
+  const sliders = $('#sliders')
+  const fields = {
+    fontLevel: slider(sliders, 'fontLevel', i18n.t('font'), { max: maxLevel }),
+    densityLevel: slider(sliders, 'densityLevel', i18n.t('spacing'), { max: maxLevel }),
+    alpha: slider(sliders, 'alpha', i18n.t('opacity'), { min: 25, max: 100, unit: '%' }),
+  }
   const feed = $('#feed')
-  const wrap = $<HTMLInputElement>('#wrap')
+  const switches = $('#switches')
+  const wrap = toggle(switches, 'wrap', i18n.t('wrap'))
   wrap.onchange = () => {
     settings.wrap = wrap.checked
     draw()
     save('wrap')
   }
   if (setVideoExpanded) {
-    const expand = $<HTMLInputElement>('#expandVideo')
-    $('label[data-i18n="expandVideo"]').hidden = false
+    const expand = toggle(switches, 'expandVideo', i18n.t('expandVideo'))
     expand.checked = settings.expandVideo
     expand.onchange = () => {
       settings.expandVideo = expand.checked
@@ -41,13 +46,17 @@ export function bindControls(view: View, preferences: Preferences, draw: () => v
       $('#' + mode).setAttribute('aria-pressed', String(settings.flow === mode))
     wrap.checked = settings.wrap
     renderDesign()
-    for (const id of fields) setRange($<HTMLInputElement>('#' + id), settings[id])
-    $('#alpha + output').textContent = settings.alpha + '%'
-    const popup = settings.flow === 'popup'
-    $('#side-density').hidden = popup
+    fields.fontLevel.setValue(settings.fontLevel)
+    fields.densityLevel.setValue(settings.densityLevel)
+    fields.alpha.setValue(settings.alpha)
+    fields.densityLevel.row.hidden = settings.flow === 'popup'
     feed.style.opacity = String(settings.alpha / 100)
   }
+  const more = $('#more')
+  more.onclick = () => view.showResetMenu($('#reset-menu').hidden === true)
   $('#reset').onclick = () => {
+    view.showResetMenu(false)
+    more.focus()
     for (const highlight of settings.highlights) highlight.enabled = true
     Object.assign(settings, defaults(view.host.clientHeight), {
       highlights: settings.highlights,
@@ -58,8 +67,8 @@ export function bindControls(view: View, preferences: Preferences, draw: () => v
     draw()
     save('reset')
   }
-  for (const id of fields) {
-    const input = $<HTMLInputElement>('#' + id)
+  for (const id of ['fontLevel', 'densityLevel', 'alpha'] as const) {
+    const { input } = fields[id]
     input.oninput = () => {
       settings[id] = input.valueAsNumber
       if (id !== 'alpha') draw()
