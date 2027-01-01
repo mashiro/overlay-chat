@@ -3,7 +3,13 @@ export default defineConfig({
   fmt: {
     semi: false,
     singleQuote: true,
-    ignorePatterns: ['extension/**', '.wxt/**', '.output/**', 'pnpm-lock.yaml'],
+    ignorePatterns: [
+      'extension/**',
+      '.wxt/**',
+      '.output/**',
+      'pnpm-lock.yaml',
+      '.agents/skills/**',
+    ],
   },
   lint: {
     overrides: [
