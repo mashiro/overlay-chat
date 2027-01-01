@@ -2,15 +2,15 @@
 
 ## Store listing
 
-| Field | Value |
-| --- | --- |
-| Extension name | Overlay Chat |
-| Primary language | English (en) |
-| Additional language | Japanese (ja) |
-| Suggested category | Entertainment |
-| Homepage | https://github.com/mashiro/overlay-chat |
-| Support | https://github.com/mashiro/overlay-chat/issues |
-| Privacy policy | https://github.com/mashiro/overlay-chat/blob/main/README.md#privacy-policy |
+| Field               | Value                                                                      |
+| ------------------- | -------------------------------------------------------------------------- |
+| Extension name      | Overlay Chat                                                               |
+| Primary language    | English (en)                                                               |
+| Additional language | Japanese (ja)                                                              |
+| Suggested category  | Entertainment                                                              |
+| Homepage            | https://github.com/mashiro/overlay-chat                                    |
+| Support             | https://github.com/mashiro/overlay-chat/issues                             |
+| Privacy policy      | https://github.com/mashiro/overlay-chat/blob/main/README.md#privacy-policy |
 
 ### English
 
@@ -92,17 +92,17 @@ No. All executable code is packaged. Twitch animated emotes are images.
 
 ### Data use
 
-| Category | Local use | Off-device disclosure |
-| --- | --- | --- |
-| Website content | Display chat, stickers, emotes, notices and gifts. Use message IDs to suppress duplicates. | Chrome may request an emote image from static-cdn.jtvnw.net. Twitch receives the image URL without the page referrer or chat text. |
-| Personal communications | Display messages in the open stream chat, including replays. | No message text is sent. |
-| Web history | The current URL identifies the video or stream. No history API or browsing log is used. | No page URL is sent. |
-| Location | No location lookup. | Twitch's image server may receive the browser's IP address and standard request information. |
-| Personally identifiable information | No profile or contact information is extracted separately. Messages can contain names. | No identity records are sent. |
-| Financial and payment information | Paid chat amounts can appear as message content. No payment credentials or transactions are processed. | No amounts are sent. |
-| Health information | No dedicated collection or analysis | None |
-| Authentication information | No extension login or credential collection | None |
-| User activity | No analytics, clickstream or keystroke logging | None |
+| Category                            | Local use                                                                                              | Off-device disclosure                                                                                                              |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Website content                     | Display chat, stickers, emotes, notices and gifts. Use message IDs to suppress duplicates.             | Chrome may request an emote image from static-cdn.jtvnw.net. Twitch receives the image URL without the page referrer or chat text. |
+| Personal communications             | Display messages in the open stream chat, including replays.                                           | No message text is sent.                                                                                                           |
+| Web history                         | The current URL identifies the video or stream. No history API or browsing log is used.                | No page URL is sent.                                                                                                               |
+| Location                            | No location lookup.                                                                                    | Twitch's image server may receive the browser's IP address and standard request information.                                       |
+| Personally identifiable information | No profile or contact information is extracted separately. Messages can contain names.                 | No identity records are sent.                                                                                                      |
+| Financial and payment information   | Paid chat amounts can appear as message content. No payment credentials or transactions are processed. | No amounts are sent.                                                                                                               |
+| Health information                  | No dedicated collection or analysis                                                                    | None                                                                                                                               |
+| Authentication information          | No extension login or credential collection                                                            | None                                                                                                                               |
+| User activity                       | No analytics, clickstream or keystroke logging                                                         | None                                                                                                                               |
 
 ### Data use certifications
 
@@ -126,9 +126,9 @@ No extension account, API key or test credentials are required.
 
 Screenshots are in `.output/store/screens/`.
 
-| Asset | Dimensions | English | Japanese |
-| --- | --- | --- | --- |
-| Store icon | 128 × 128 PNG | `public/icon/128.png` | Same icon |
-| Bottom-center popups | 1280 × 800 JPEG | `en1.jpg` | `ja1.jpg` |
-| Left-side scrolling chat | 1280 × 800 JPEG | `en2.jpg` | `ja2.jpg` |
-| Design settings and preview | 1280 × 800 JPEG | `en3.jpg` | `ja3.jpg` |
+| Asset                       | Dimensions      | English               | Japanese  |
+| --------------------------- | --------------- | --------------------- | --------- |
+| Store icon                  | 128 × 128 PNG   | `public/icon/128.png` | Same icon |
+| Bottom-center popups        | 1280 × 800 JPEG | `en1.jpg`             | `ja1.jpg` |
+| Left-side scrolling chat    | 1280 × 800 JPEG | `en2.jpg`             | `ja2.jpg` |
+| Design settings and preview | 1280 × 800 JPEG | `en3.jpg`             | `ja3.jpg` |
