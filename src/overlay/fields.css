@@ -1,0 +1,121 @@
+/* The outer half of each hit area shares the group's edge padding. */
+.field-stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.field-stack:first-child {
+  margin-block-start: calc(-1 * var(--field-padding));
+}
+.field-stack:last-child {
+  margin-block-end: calc(-1 * var(--field-padding));
+}
+.columns {
+  grid-template-columns: repeat(2, minmax(40%, max-content));
+  justify-content: space-between;
+  column-gap: var(--space);
+}
+@container (width < 250px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  align-content: center;
+  min-height: var(--field-height);
+  column-gap: var(--control-gap);
+  cursor: pointer;
+}
+.field-range {
+  --thumb: 16px;
+  min-height: calc(var(--field-height) + var(--thumb));
+  grid-template-rows: auto var(--thumb);
+  cursor: default;
+}
+.field-range input {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  height: 24px;
+  background: transparent;
+  cursor: grab;
+  border-radius: 6px;
+}
+.field input {
+  margin: 0;
+  min-width: 0;
+  width: 100%;
+  appearance: none;
+}
+.field output {
+  color: var(--accent);
+  font-size: 12px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.field-range input:active {
+  cursor: grabbing;
+}
+.field-range input::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(to right, var(--accent) var(--progress), #ffffff59 var(--progress));
+}
+.field-range input::-webkit-slider-thumb {
+  appearance: none;
+  width: var(--thumb);
+  height: var(--thumb);
+  margin-top: -5px;
+  background: #fff;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  box-shadow: 0 1px 4px #091826cc;
+}
+.field-range input:is(:hover, :focus-visible)::-webkit-slider-thumb {
+  box-shadow:
+    0 0 0 4px #87efce40,
+    0 1px 4px #091826cc;
+}
+.field-range input:active::-webkit-slider-thumb {
+  background: var(--accent);
+  border-color: white;
+}
+.field-color input,
+.field-checkbox input {
+  width: 32px;
+  height: var(--control-height);
+  border: 1px solid var(--line);
+  background: var(--chip);
+  padding: 0;
+}
+.field-checkbox input {
+  border-radius: 10px;
+}
+.field-color input {
+  border-radius: 5px;
+  padding: calc(var(--compact) / 2);
+}
+.field-color input::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+.field-color input::-webkit-color-swatch {
+  border: 0;
+  border-radius: 2px;
+}
+.field-checkbox input::before {
+  content: '';
+  display: block;
+  margin: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--text);
+}
+.field-checkbox input:checked {
+  background: var(--accent);
+}
+.field-checkbox input:checked::before {
+  transform: translateX(14px);
+  background: #091826;
+}

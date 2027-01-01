@@ -193,6 +193,7 @@ module.exports = async function chat(page) {
   assert.ok((await huge.boundingBox()).height <= frame.height)
   await wrap.uncheck()
   assert.equal((await huge.boundingBox()).height, singleHeight)
+  await control('more').click()
   await control('reset').click()
   assert.ok((await huge.boundingBox()).height > singleHeight)
   assert.equal(await wrap.isChecked(), true)

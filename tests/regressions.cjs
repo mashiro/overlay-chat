@@ -115,6 +115,7 @@ module.exports = async function regressions(page, pauseVideo) {
   actual.alpha = await other.locator('quiet-overlay #alpha').inputValue()
   await other.close()
   await page.bringToFront()
+  await overlay.locator('#more').click()
   await overlay.locator('#reset').click()
   assert.deepEqual(actual, {
     split: 'before!after',
