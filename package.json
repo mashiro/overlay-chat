@@ -1,6 +1,6 @@
 {
   "name": "overlay-chat",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "private": true,
   "description": "Overlay Chat displays live chat over the video on YouTube and Twitch.",
   "license": "MIT",
