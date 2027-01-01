@@ -35,12 +35,14 @@ export interface Settings extends Layout {
   design: Design
   densityLevel: number
   fontLevel: number
+  expandVideo: boolean
   wrap: boolean
   alpha: number
   highlights: { key: HighlightKey; enabled: boolean }[]
 }
 export interface Preferences {
   settings: Settings
+  setVideoExpanded?(enabled: boolean): void
   save(field: PreferenceField): Promise<void>
 }
 export function defaults(height: number): Settings {
@@ -49,6 +51,7 @@ export function defaults(height: number): Settings {
     ...preset(7, height),
     densityLevel: defaultLevel,
     fontLevel: defaultLevel,
+    expandVideo: true,
     wrap: true,
     alpha: 80,
     highlights: [],
@@ -106,6 +109,10 @@ type PreferenceField = keyof Settings | HighlightKey | keyof Design | 'reset' | 
 const basicFields = ['fontLevel', 'alpha', 'densityLevel', 'wrap'] as const
 const designFields = Object.keys(standard) as (keyof Design)[]
 
+export function readExpandVideo(data: Record<string, unknown>) {
+  return data.expandVideo !== false
+}
+
 export function readPreferences(
   data: Record<string, unknown>,
   height: number,
@@ -117,12 +124,14 @@ export function readPreferences(
   const sizes: Record<string, unknown> = isRecord(legacy.sizes) ? { ...legacy.sizes } : {}
   for (const { id } of anchors) if ('size.' + id in data) sizes[id] = data['size.' + id]
   const settings = decodeSettings({ ...legacy, ...data, design, sizes }, height)
+  settings.expandVideo = readExpandVideo(data)
   settings.highlights = keys.map((key) => ({ key, enabled: data[key] !== false }))
   return settings
 }
 
 export function preferencePatch(settings: Settings, field: PreferenceField) {
   const patch: Record<string, unknown> = {}
+  if (field === 'expandVideo') patch.expandVideo = settings.expandVideo
   if (field === 'layout' || field === 'frame') patch.frame = settings.frame
   if (field === 'layout' || field === 'flow') patch.flow = settings.flow
   for (const { key, enabled } of settings.highlights)

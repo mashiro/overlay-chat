@@ -6,6 +6,19 @@ const watchSelector = 'ytd-watch-flexy[video-id]'
 export const youtube: Site = {
   highlights: ['superChatColor', 'memberBorder'],
   player: '#movie_player',
+  setVideoExpanded(enabled) {
+    // Keep the layout stable while YouTube replaces the chat iframe.
+    const attribute = 'data-overlay-chat-expand-video'
+    if (document.documentElement.hasAttribute(attribute) === enabled) return
+    document.documentElement.toggleAttribute(attribute, enabled)
+    // YouTube keeps inline video dimensions when only the player width changes.
+    if (
+      document.querySelector(
+        'ytd-watch-flexy[live-chat-present-and-expanded]:is([theater], [fullscreen])',
+      )
+    )
+      window.dispatchEvent(new Event('resize'))
+  },
   key: youtubeKey,
   navigationEvent: 'yt-navigate-finish',
   videoIdentity: {

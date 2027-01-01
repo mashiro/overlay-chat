@@ -1,0 +1,55 @@
+/* Keep the iframe connected so YouTube continues delivering messages. */
+:root[data-overlay-chat-expand-video] ytd-watch-flexy[live-chat-present-and-expanded] {
+  &[fullscreen] {
+    & #panels-full-bleed-container {
+      flex: 0 0 0 !important;
+      min-width: 0 !important;
+      width: 0 !important;
+    }
+
+    & #chat-container {
+      visibility: hidden !important;
+      pointer-events: none !important;
+    }
+  }
+  @supports (anchor-name: --overlay-chat) {
+    /* YouTube can keep two columns even after the player returns to full width. */
+    &[theater][squeezeback][fixed-panels]:not([fullscreen]):has(#columns > #chat-container) {
+      --overlay-chat-height: clamp(300px, 50vh, 560px);
+      --overlay-chat-gap: 12px;
+
+      & #panels-full-bleed-container {
+        flex: 0 0 0 !important;
+        min-width: 0 !important;
+        width: 0 !important;
+      }
+
+      & #columns {
+        padding-right: 0 !important;
+      }
+
+      & #below {
+        anchor-name: --overlay-chat;
+        padding-top: calc(var(--overlay-chat-height) + 2 * var(--overlay-chat-gap)) !important;
+      }
+
+      & #chat-container {
+        position: absolute !important;
+        position-anchor: --overlay-chat;
+        inset: calc(anchor(top) + var(--overlay-chat-gap)) auto auto anchor(left) !important;
+        width: anchor-size(width) !important;
+        height: var(--overlay-chat-height) !important;
+      }
+
+      & #chat-container > ytd-live-chat-frame {
+        position: relative !important;
+        inset: auto !important;
+        width: 100% !important;
+        height: 100% !important;
+        min-height: 0 !important;
+        max-height: none !important;
+        margin: 0 !important;
+      }
+    }
+  }
+}
